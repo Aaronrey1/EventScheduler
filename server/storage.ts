@@ -1,5 +1,7 @@
 import { type User, type InsertUser, type Trainer, type InsertTrainer, type TimeSlot, type InsertTimeSlot, type Booking, type InsertBooking, type TrainerSettings, type InsertTrainerSettings } from "@shared/schema";
+import { users, trainers, timeSlots, bookings, trainerSettings } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { db } from "./db";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -217,4 +219,143 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+import { eq, and } from "drizzle-orm";
+
+export class DbStorage implements IStorage {
+  async getUser(id: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.id, id));
+    return result[0];
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.username, username));
+    return result[0];
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const result = await db.insert(users).values(insertUser).returning();
+    return result[0];
+  }
+
+  async createTrainer(insertTrainer: InsertTrainer): Promise<Trainer> {
+    const result = await db.insert(trainers).values(insertTrainer).returning();
+    return result[0];
+  }
+
+  async getTrainers(): Promise<Trainer[]> {
+    return await db.select().from(trainers);
+  }
+
+  async getTrainer(id: string): Promise<Trainer | undefined> {
+    const result = await db.select().from(trainers).where(eq(trainers.id, id));
+    return result[0];
+  }
+
+  async updateTrainer(id: string, updates: Partial<InsertTrainer>): Promise<Trainer | undefined> {
+    const result = await db.update(trainers)
+      .set(updates)
+      .where(eq(trainers.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteTrainer(id: string): Promise<boolean> {
+    const result = await db.delete(trainers).where(eq(trainers.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async createTimeSlot(insertSlot: InsertTimeSlot): Promise<TimeSlot> {
+    const result = await db.insert(timeSlots).values(insertSlot).returning();
+    return result[0];
+  }
+
+  async getTimeSlots(trainerId?: string): Promise<TimeSlot[]> {
+    if (trainerId) {
+      return await db.select().from(timeSlots).where(eq(timeSlots.trainerId, trainerId));
+    }
+    return await db.select().from(timeSlots);
+  }
+
+  async getTimeSlot(id: string): Promise<TimeSlot | undefined> {
+    const result = await db.select().from(timeSlots).where(eq(timeSlots.id, id));
+    return result[0];
+  }
+
+  async deleteTimeSlot(id: string): Promise<boolean> {
+    const result = await db.delete(timeSlots).where(eq(timeSlots.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async createBooking(insertBooking: InsertBooking): Promise<Booking> {
+    const result = await db.insert(bookings).values(insertBooking).returning();
+    return result[0];
+  }
+
+  async getBookings(): Promise<Booking[]> {
+    return await db.select().from(bookings).where(eq(bookings.status, "confirmed"));
+  }
+
+  async getBookingsBySlotId(slotId: string): Promise<Booking[]> {
+    return await db.select().from(bookings).where(
+      and(eq(bookings.slotId, slotId), eq(bookings.status, "confirmed"))
+    );
+  }
+
+  async getBooking(id: string): Promise<Booking | undefined> {
+    const result = await db.select().from(bookings).where(eq(bookings.id, id));
+    return result[0];
+  }
+
+  async cancelBooking(id: string): Promise<boolean> {
+    const result = await db.update(bookings)
+      .set({ status: "cancelled" })
+      .where(eq(bookings.id, id))
+      .returning();
+    return result.length > 0;
+  }
+
+  async getTrainerSettings(trainerId: string): Promise<TrainerSettings | undefined> {
+    let result = await db.select().from(trainerSettings).where(eq(trainerSettings.trainerId, trainerId));
+    if (result.length === 0) {
+      // Create default settings
+      const defaultSettings = {
+        trainerId,
+        welcomeMessage: null,
+        timeZone: "America/New_York",
+        language: "en",
+        workingHoursStart: "09:00",
+        workingHoursEnd: "17:00",
+        workingDays: "1,2,3,4,5",
+        bufferBefore: 0,
+        bufferAfter: 0,
+        slotIncrement: 30,
+        minNoticeHours: 24,
+        maxBookingDays: 60,
+        maxDailyBookings: null,
+        maxWeeklyBookings: null,
+        defaultSessionDuration: 60,
+        defaultGroupCapacity: 10,
+        dateFormat: "MM/DD/YYYY",
+        timeFormat: "12h",
+        calendarProvider: null,
+        calendarConnected: false,
+        emailProvider: null,
+        emailConnected: false,
+        emailNotificationsEnabled: false,
+      };
+      result = await db.insert(trainerSettings).values(defaultSettings).returning();
+    }
+    return result[0];
+  }
+
+  async updateTrainerSettings(trainerId: string, updates: Partial<InsertTrainerSettings>): Promise<TrainerSettings> {
+    await this.getTrainerSettings(trainerId); // Ensure settings exist
+    const result = await db.update(trainerSettings)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(trainerSettings.trainerId, trainerId))
+      .returning();
+    return result[0];
+  }
+}
+
+export const storage = new DbStorage();

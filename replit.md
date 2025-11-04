@@ -15,7 +15,10 @@ This is a fully functional customer training scheduling platform that enables tr
 - ✅ Customer information collection during booking (name, email, company)
 - ✅ Booking cancellation functionality
 - ✅ Real-time slot availability updates showing remaining capacity for group sessions
-- ✅ Comprehensive settings page with profile, availability, booking rules, and display preferences
+- ✅ Comprehensive settings page with 6 tabs: Profile, Availability, Booking Rules, Event Defaults, Integrations, and Display
+- ✅ Optional calendar integration UI (Google Calendar, Outlook) - ready for OAuth setup
+- ✅ Optional email integration UI (SendGrid, Resend, Gmail, Outlook) - ready for API configuration
+- ✅ PostgreSQL database for persistent data storage
 - ✅ Clean, professional interface optimized for both trainers and customers
 
 ## User Preferences
@@ -102,12 +105,9 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage
 
 **Current Implementation**
-- In-memory storage using Map data structures
-- Suitable for development and testing
-- Data persists for the lifetime of the server process
-
-**Database Technology (Configured, Not Yet Used)**
-- PostgreSQL via Neon's serverless driver
+- PostgreSQL database via Neon's serverless driver
+- Persistent storage - data survives server restarts
+- Drizzle ORM for type-safe database queries
 - Connection pooling for efficient database connections
 - WebSocket support for Neon's serverless architecture
 
@@ -190,6 +190,15 @@ Preferred communication style: Simple, everyday language.
 - Time zone support for international customers
 
 ## Recent Changes
+
+**November 4, 2025 - Database Migration & Integrations**
+- Migrated from in-memory storage to PostgreSQL for data persistence
+- Created DbStorage class implementing IStorage interface with Drizzle ORM
+- Added Integrations tab to settings page with calendar and email integration UI
+- Integration options include: Google Calendar, Outlook, SendGrid, Resend, Gmail
+- Database tables created: users, trainers, time_slots, bookings, trainer_settings
+- Test slots created in database (Nov 10-12, 2025)
+- Data now persists across server restarts
 
 **November 4, 2025 - Initial MVP Release**
 - Implemented complete booking flow from session type selection to confirmation
