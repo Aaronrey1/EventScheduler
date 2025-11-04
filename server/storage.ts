@@ -11,6 +11,7 @@ export interface IStorage {
   createTrainer(trainer: InsertTrainer): Promise<Trainer>;
   getTrainers(): Promise<Trainer[]>;
   getTrainer(id: string): Promise<Trainer | undefined>;
+  getTrainerByUsername(username: string): Promise<Trainer | undefined>;
   updateTrainer(id: string, updates: Partial<InsertTrainer>): Promise<Trainer | undefined>;
   deleteTrainer(id: string): Promise<boolean>;
   
@@ -67,6 +68,8 @@ export class MemStorage implements IStorage {
       id,
       name: insertTrainer.name,
       email: insertTrainer.email,
+      username: insertTrainer.username ?? null,
+      password: insertTrainer.password ?? null,
       bio: insertTrainer.bio ?? null,
       isActive: insertTrainer.isActive ?? true,
       createdAt: new Date(),
@@ -81,6 +84,12 @@ export class MemStorage implements IStorage {
 
   async getTrainer(id: string): Promise<Trainer | undefined> {
     return this.trainers.get(id);
+  }
+
+  async getTrainerByUsername(username: string): Promise<Trainer | undefined> {
+    return Array.from(this.trainers.values()).find(
+      (trainer) => trainer.username === username,
+    );
   }
 
   async updateTrainer(id: string, updates: Partial<InsertTrainer>): Promise<Trainer | undefined> {
@@ -221,6 +230,8 @@ export class MemStorage implements IStorage {
 
 import { eq, and } from "drizzle-orm";
 
+export type Storage = IStorage;
+
 export class DbStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
     const result = await db.select().from(users).where(eq(users.id, id));
@@ -248,6 +259,11 @@ export class DbStorage implements IStorage {
 
   async getTrainer(id: string): Promise<Trainer | undefined> {
     const result = await db.select().from(trainers).where(eq(trainers.id, id));
+    return result[0];
+  }
+
+  async getTrainerByUsername(username: string): Promise<Trainer | undefined> {
+    const result = await db.select().from(trainers).where(eq(trainers.username, username));
     return result[0];
   }
 

@@ -3,10 +3,43 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertTimeSlotSchema, insertBookingSchema, insertTrainerSettingsSchema, insertTrainerSchema } from "@shared/schema";
 import { z } from "zod";
+import passport from "passport";
+import { requireAuth } from "./auth";
+import { generateSlotsForTrainer } from "./slotGenerator";
+import { hashPassword } from "./passwordUtils";
 
 const DEFAULT_TRAINER_ID = "default-trainer";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Helper function to sanitize trainer data (remove password)
+  const sanitizeTrainer = (trainer: any) => {
+    const { password, ...safe } = trainer;
+    return safe;
+  };
+
+  // Authentication API
+  app.post("/api/auth/login", passport.authenticate("local"), (req, res) => {
+    res.json({ user: sanitizeTrainer(req.user) });
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        res.status(500).json({ error: "Logout failed" });
+        return;
+      }
+      res.json({ success: true });
+    });
+  });
+
+  app.get("/api/auth/me", (req, res) => {
+    if (req.isAuthenticated()) {
+      res.json({ user: sanitizeTrainer(req.user) });
+    } else {
+      res.status(401).json({ error: "Not authenticated" });
+    }
+  });
+
   // Time Slots API
   app.get("/api/slots", async (_req, res) => {
     try {
@@ -42,6 +75,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     } catch (error) {
       res.status(500).json({ error: "Failed to delete time slot" });
+    }
+  });
+
+  // Generate slots for a trainer
+  app.post("/api/slots/generate/:trainerId", requireAuth, async (req: any, res) => {
+    try {
+      const { trainerId } = req.params;
+      const { daysAhead = 30, sessionType = "one-to-one" } = req.body;
+
+      // Authorization: trainers can only generate slots for themselves
+      if (req.user.id !== trainerId) {
+        res.status(403).json({ error: "Forbidden: cannot generate slots for another trainer" });
+        return;
+      }
+
+      // Get trainer settings
+      const settings = await storage.getTrainerSettings(trainerId);
+      if (!settings) {
+        res.status(404).json({ error: "Trainer settings not found" });
+        return;
+      }
+
+      // Get existing slots to avoid duplicates
+      const existingSlots = await storage.getTimeSlots(trainerId);
+      
+      // Generate new slots
+      const newSlots = generateSlotsForTrainer({
+        trainerId,
+        settings,
+        daysAhead,
+        sessionType,
+      });
+
+      // Filter out duplicates (check if slot with same date and time already exists)
+      const uniqueSlots = newSlots.filter(newSlot => {
+        return !existingSlots.some(existing => 
+          existing.date === newSlot.date && 
+          existing.startTime === newSlot.startTime &&
+          existing.endTime === newSlot.endTime
+        );
+      });
+
+      // Save all unique slots to database
+      const createdSlots = await Promise.all(
+        uniqueSlots.map(slot => storage.createTimeSlot(slot))
+      );
+
+      res.json({ 
+        count: createdSlots.length,
+        slots: createdSlots,
+        duplicatesSkipped: newSlots.length - uniqueSlots.length
+      });
+    } catch (error) {
+      console.error("Failed to generate slots:", error);
+      res.status(500).json({ error: "Failed to generate time slots" });
     }
   });
 
@@ -162,7 +250,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/trainers", async (_req, res) => {
     try {
       const trainers = await storage.getTrainers();
-      res.json(trainers);
+      // Remove passwords from response
+      const sanitizedTrainers = trainers.map(sanitizeTrainer);
+      res.json(sanitizedTrainers);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch trainers" });
     }
@@ -173,7 +263,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const trainer = await storage.getTrainer(id);
       if (trainer) {
-        res.json(trainer);
+        // Remove password from response
+        res.json(sanitizeTrainer(trainer));
       } else {
         res.status(404).json({ error: "Trainer not found" });
       }
@@ -185,8 +276,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/trainers", async (req, res) => {
     try {
       const validatedData = insertTrainerSchema.parse(req.body);
+      
+      // Hash password if provided
+      if (validatedData.password) {
+        validatedData.password = await hashPassword(validatedData.password);
+      }
+      
       const trainer = await storage.createTrainer(validatedData);
-      res.json(trainer);
+      // Remove password from response
+      res.json(sanitizeTrainer(trainer));
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ error: error.errors });
@@ -200,9 +298,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       const validatedData = insertTrainerSchema.partial().parse(req.body);
+      
+      // Hash password if being updated
+      if (validatedData.password) {
+        validatedData.password = await hashPassword(validatedData.password);
+      }
+      
       const trainer = await storage.updateTrainer(id, validatedData);
       if (trainer) {
-        res.json(trainer);
+        // Remove password from response
+        res.json(sanitizeTrainer(trainer));
       } else {
         res.status(404).json({ error: "Trainer not found" });
       }
