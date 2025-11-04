@@ -320,6 +320,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Password reset endpoint
+  app.patch("/api/trainers/:id/password", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { newPassword, currentPassword } = req.body;
+      const currentUser = req.user as any;
+
+      if (!newPassword || newPassword.length < 6) {
+        return res.status(400).json({ error: "New password must be at least 6 characters" });
+      }
+
+      // If user is not admin and trying to change someone else's password
+      if (currentUser.role !== "admin" && currentUser.id !== id) {
+        return res.status(403).json({ error: "You can only change your own password" });
+      }
+
+      // If user is changing their own password (not admin), verify current password
+      if (currentUser.id === id && currentUser.role !== "admin") {
+        if (!currentPassword) {
+          return res.status(400).json({ error: "Current password is required" });
+        }
+        const trainer = await storage.getTrainer(id);
+        if (!trainer || !trainer.password) {
+          return res.status(404).json({ error: "Trainer not found" });
+        }
+        const { comparePassword } = await import("./passwordUtils");
+        const isValid = await comparePassword(currentPassword, trainer.password);
+        if (!isValid) {
+          return res.status(401).json({ error: "Current password is incorrect" });
+        }
+      }
+
+      // Hash the new password
+      const hashedPassword = await hashPassword(newPassword);
+      const trainer = await storage.updateTrainer(id, { password: hashedPassword });
+      
+      if (trainer) {
+        res.json({ success: true, message: "Password updated successfully" });
+      } else {
+        res.status(404).json({ error: "Trainer not found" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update password" });
+    }
+  });
+
   app.delete("/api/trainers/:id", requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
