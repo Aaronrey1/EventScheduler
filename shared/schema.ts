@@ -69,6 +69,11 @@ export const trainerSettings = pgTable("trainer_settings", {
   // Display Settings
   dateFormat: text("date_format").default("MM/DD/YYYY"),
   timeFormat: text("time_format").default("12h"), // "12h" or "24h"
+  // Landing Page Customization
+  brandName: text("brand_name").default("TrainBook"),
+  brandDescription: text("brand_description"),
+  logoUrl: text("logo_url"),
+  heroImageUrl: text("hero_image_url"),
   // Integration Settings
   calendarProvider: text("calendar_provider"), // "google", "outlook", null
   calendarConnected: boolean("calendar_connected").default(false),

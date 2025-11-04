@@ -9,7 +9,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { format } from "date-fns";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { TimeSlot } from "@shared/schema";
+import type { TimeSlot, TrainerSettings } from "@shared/schema";
 
 type SlotWithAvailability = TimeSlot & {
   bookedCount: number;
@@ -26,6 +26,10 @@ export default function BookingPage() {
 
   const { data: slotsWithAvailability = [], isLoading: isLoadingSlots } = useQuery<SlotWithAvailability[]>({
     queryKey: ["/api/slots/availability"],
+  });
+
+  const { data: settings } = useQuery<TrainerSettings>({
+    queryKey: ["/api/settings"],
   });
 
   const createBookingMutation = useMutation({
@@ -117,14 +121,45 @@ export default function BookingPage() {
     setBookingData(null);
   };
 
+  const brandName = settings?.brandName || "TrainBook";
+  const brandDescription = settings?.brandDescription;
+  const heroImageUrl = settings?.heroImageUrl;
+  const logoUrl = settings?.logoUrl;
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b sticky top-0 bg-background z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <h1 className="text-xl font-semibold">TrainBook</h1>
+          <div className="flex items-center gap-3">
+            {logoUrl && (
+              <img src={logoUrl} alt={brandName} className="h-8 w-8 object-contain" />
+            )}
+            <h1 className="text-xl font-semibold">{brandName}</h1>
+          </div>
           <ThemeToggle />
         </div>
       </header>
+
+      {/* Hero Section */}
+      {(heroImageUrl || brandDescription) && step === "type" && (
+        <div className="relative bg-muted">
+          {heroImageUrl && (
+            <div className="absolute inset-0 overflow-hidden">
+              <img 
+                src={heroImageUrl} 
+                alt={brandName}
+                className="w-full h-full object-cover opacity-20"
+              />
+            </div>
+          )}
+          <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
+            <h2 className="text-3xl font-bold mb-4">{brandName}</h2>
+            {brandDescription && (
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">{brandDescription}</p>
+            )}
+          </div>
+        </div>
+      )}
 
       <main className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {step === "confirmed" && bookingData ? (

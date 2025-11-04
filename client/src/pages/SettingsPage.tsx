@@ -84,6 +84,13 @@ export default function SettingsPage() {
     emailNotificationsEnabled: false,
   });
 
+  const [brandingData, setBrandingData] = useState({
+    brandName: "TrainBook",
+    brandDescription: "",
+    logoUrl: "",
+    heroImageUrl: "",
+  });
+
   // Initialize form data when settings load
   useEffect(() => {
     if (settings) {
@@ -121,6 +128,12 @@ export default function SettingsPage() {
         emailConnected: settings.emailConnected || false,
         emailNotificationsEnabled: settings.emailNotificationsEnabled || false,
       });
+      setBrandingData({
+        brandName: settings.brandName || "TrainBook",
+        brandDescription: settings.brandDescription || "",
+        logoUrl: settings.logoUrl || "",
+        heroImageUrl: settings.heroImageUrl || "",
+      });
     }
   }, [settings]);
 
@@ -146,6 +159,10 @@ export default function SettingsPage() {
 
   const handleSaveIntegrations = () => {
     updateSettingsMutation.mutate(integrationsData);
+  };
+
+  const handleSaveBranding = () => {
+    updateSettingsMutation.mutate(brandingData);
   };
 
   const handleConnectCalendar = (provider: string) => {
@@ -224,11 +241,12 @@ export default function SettingsPage() {
       </div>
 
       <Tabs defaultValue="profile" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="profile" data-testid="tab-profile">Profile</TabsTrigger>
           <TabsTrigger value="availability" data-testid="tab-availability">Availability</TabsTrigger>
           <TabsTrigger value="booking" data-testid="tab-booking">Booking Rules</TabsTrigger>
           <TabsTrigger value="defaults" data-testid="tab-defaults">Defaults</TabsTrigger>
+          <TabsTrigger value="branding" data-testid="tab-branding">Branding</TabsTrigger>
           <TabsTrigger value="integrations" data-testid="tab-integrations">Integrations</TabsTrigger>
           <TabsTrigger value="display" data-testid="tab-display">Display</TabsTrigger>
         </TabsList>
@@ -730,6 +748,86 @@ export default function SettingsPage() {
               data-testid="button-save-display"
             >
               {updateSettingsMutation.isPending ? "Saving..." : "Save Display Settings"}
+            </Button>
+          </Card>
+        </TabsContent>
+
+        {/* Branding Settings */}
+        <TabsContent value="branding" className="space-y-4">
+          <Card className="p-6 space-y-4">
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Landing Page Branding</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Customize how your booking page appears to customers
+              </p>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="brandName">Brand Name</Label>
+                  <Input
+                    id="brandName"
+                    placeholder="TrainBook"
+                    value={brandingData.brandName}
+                    onChange={(e) => setBrandingData({ ...brandingData, brandName: e.target.value })}
+                    data-testid="input-brand-name"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    This appears in the header and as the main heading
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="brandDescription">Brand Description</Label>
+                  <Textarea
+                    id="brandDescription"
+                    placeholder="Book your training session with our expert trainers..."
+                    value={brandingData.brandDescription}
+                    onChange={(e) => setBrandingData({ ...brandingData, brandDescription: e.target.value })}
+                    rows={3}
+                    data-testid="input-brand-description"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Displayed below the heading on your booking page
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="logoUrl">Logo URL</Label>
+                  <Input
+                    id="logoUrl"
+                    type="url"
+                    placeholder="https://example.com/logo.png"
+                    value={brandingData.logoUrl}
+                    onChange={(e) => setBrandingData({ ...brandingData, logoUrl: e.target.value })}
+                    data-testid="input-logo-url"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Small logo displayed in the header (recommended: 32x32px or similar)
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="heroImageUrl">Hero Image URL</Label>
+                  <Input
+                    id="heroImageUrl"
+                    type="url"
+                    placeholder="https://example.com/hero.jpg"
+                    value={brandingData.heroImageUrl}
+                    onChange={(e) => setBrandingData({ ...brandingData, heroImageUrl: e.target.value })}
+                    data-testid="input-hero-url"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Background image for the hero section (recommended: wide format, 1200x400px or similar)
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              onClick={handleSaveBranding}
+              disabled={updateSettingsMutation.isPending}
+              data-testid="button-save-branding"
+            >
+              {updateSettingsMutation.isPending ? "Saving..." : "Save Branding Settings"}
             </Button>
           </Card>
         </TabsContent>
