@@ -2,11 +2,23 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Trainer } from "@shared/schema";
+import { insertTrainerSchema } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { z } from "zod";
 import {
   Dialog,
   DialogContent,
@@ -29,16 +41,37 @@ import { useToast } from "@/hooks/use-toast";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Link } from "wouter";
 
+const trainerFormSchema = insertTrainerSchema.extend({
+  name: z.string().min(1, "Name is required"),
+  email: z.string().email("Valid email is required"),
+  bio: z.string().optional(),
+});
+
+type TrainerFormValues = z.infer<typeof trainerFormSchema>;
+
 export default function TrainersPage() {
   const { toast } = useToast();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [deleteDialogTrainer, setDeleteDialogTrainer] = useState<Trainer | null>(null);
   const [editingTrainer, setEditingTrainer] = useState<Trainer | null>(null);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    bio: "",
+
+  const addForm = useForm<TrainerFormValues>({
+    resolver: zodResolver(trainerFormSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      bio: "",
+    },
+  });
+
+  const editForm = useForm<TrainerFormValues>({
+    resolver: zodResolver(trainerFormSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      bio: "",
+    },
   });
 
   const { data: trainers = [], isLoading } = useQuery<Trainer[]>({
@@ -46,45 +79,47 @@ export default function TrainersPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (data: { name: string; email: string; bio?: string }) => {
+    mutationFn: async (data: TrainerFormValues) => {
       return await apiRequest("POST", "/api/trainers", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/trainers"] });
       setIsAddDialogOpen(false);
-      setFormData({ name: "", email: "", bio: "" });
+      addForm.reset();
       toast({
         title: "Trainer added",
         description: "New trainer has been created successfully.",
       });
     },
-    onError: () => {
+    onError: (error: any) => {
+      const errorMessage = error?.message || "Failed to create trainer. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to create trainer. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<{ name: string; email: string; bio: string }> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: TrainerFormValues }) => {
       return await apiRequest("PATCH", `/api/trainers/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/trainers"] });
       setIsEditDialogOpen(false);
       setEditingTrainer(null);
-      setFormData({ name: "", email: "", bio: "" });
+      editForm.reset();
       toast({
         title: "Trainer updated",
         description: "Trainer information has been updated successfully.",
       });
     },
-    onError: () => {
+    onError: (error: any) => {
+      const errorMessage = error?.message || "Failed to update trainer. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to update trainer. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     },
@@ -111,44 +146,21 @@ export default function TrainersPage() {
     },
   });
 
-  const handleAdd = () => {
-    if (!formData.name || !formData.email) {
-      toast({
-        title: "Validation Error",
-        description: "Name and email are required.",
-        variant: "destructive",
-      });
-      return;
-    }
-    createMutation.mutate({
-      name: formData.name,
-      email: formData.email,
-      bio: formData.bio || undefined,
-    });
+  const onAddSubmit = (data: TrainerFormValues) => {
+    createMutation.mutate(data);
   };
 
-  const handleEdit = () => {
-    if (!editingTrainer || !formData.name || !formData.email) {
-      toast({
-        title: "Validation Error",
-        description: "Name and email are required.",
-        variant: "destructive",
-      });
-      return;
-    }
+  const onEditSubmit = (data: TrainerFormValues) => {
+    if (!editingTrainer) return;
     updateMutation.mutate({
       id: editingTrainer.id,
-      data: {
-        name: formData.name,
-        email: formData.email,
-        bio: formData.bio,
-      },
+      data,
     });
   };
 
   const openEditDialog = (trainer: Trainer) => {
     setEditingTrainer(trainer);
-    setFormData({
+    editForm.reset({
       name: trainer.name,
       email: trainer.email,
       bio: trainer.bio || "",
@@ -197,59 +209,75 @@ export default function TrainersPage() {
               <DialogHeader>
                 <DialogTitle>Add New Trainer</DialogTitle>
               </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="add-name">Name</Label>
-                  <Input
-                    id="add-name"
-                    placeholder="John Doe"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    data-testid="input-trainer-name"
+              <Form {...addForm}>
+                <form onSubmit={addForm.handleSubmit(onAddSubmit)} className="space-y-4 py-4">
+                  <FormField
+                    control={addForm.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="John Doe" {...field} data-testid="input-trainer-name" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="add-email">Email</Label>
-                  <Input
-                    id="add-email"
-                    type="email"
-                    placeholder="trainer@example.com"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    data-testid="input-trainer-email"
+                  <FormField
+                    control={addForm.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input type="email" placeholder="trainer@example.com" {...field} data-testid="input-trainer-email" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="add-bio">Bio (optional)</Label>
-                  <Textarea
-                    id="add-bio"
-                    placeholder="Tell us about this trainer..."
-                    value={formData.bio}
-                    onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                    rows={3}
-                    data-testid="input-trainer-bio"
+                  <FormField
+                    control={addForm.control}
+                    name="bio"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Bio (optional)</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Tell us about this trainer..." 
+                            rows={3}
+                            {...field}
+                            value={field.value || ""}
+                            data-testid="input-trainer-bio"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setIsAddDialogOpen(false);
-                    setFormData({ name: "", email: "", bio: "" });
-                  }}
-                  data-testid="button-cancel-add"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleAdd}
-                  disabled={createMutation.isPending}
-                  data-testid="button-save-trainer"
-                >
-                  {createMutation.isPending ? "Adding..." : "Add Trainer"}
-                </Button>
-              </div>
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setIsAddDialogOpen(false);
+                        addForm.reset();
+                      }}
+                      data-testid="button-cancel-add"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={createMutation.isPending}
+                      data-testid="button-save-trainer"
+                    >
+                      {createMutation.isPending ? "Adding..." : "Add Trainer"}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
             </DialogContent>
           </Dialog>
         </div>
@@ -332,60 +360,76 @@ export default function TrainersPage() {
           <DialogHeader>
             <DialogTitle>Edit Trainer</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-name">Name</Label>
-              <Input
-                id="edit-name"
-                placeholder="John Doe"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                data-testid="input-edit-name"
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4 py-4">
+              <FormField
+                control={editForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="John Doe" {...field} data-testid="input-edit-name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-email">Email</Label>
-              <Input
-                id="edit-email"
-                type="email"
-                placeholder="trainer@example.com"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                data-testid="input-edit-email"
+              <FormField
+                control={editForm.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input type="email" placeholder="trainer@example.com" {...field} data-testid="input-edit-email" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-bio">Bio (optional)</Label>
-              <Textarea
-                id="edit-bio"
-                placeholder="Tell us about this trainer..."
-                value={formData.bio}
-                onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                rows={3}
-                data-testid="input-edit-bio"
+              <FormField
+                control={editForm.control}
+                name="bio"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Bio (optional)</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Tell us about this trainer..." 
+                        rows={3}
+                        {...field}
+                        value={field.value || ""}
+                        data-testid="input-edit-bio"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setIsEditDialogOpen(false);
-                setEditingTrainer(null);
-                setFormData({ name: "", email: "", bio: "" });
-              }}
-              data-testid="button-cancel-edit"
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleEdit}
-              disabled={updateMutation.isPending}
-              data-testid="button-save-edit"
-            >
-              {updateMutation.isPending ? "Saving..." : "Save Changes"}
-            </Button>
-          </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsEditDialogOpen(false);
+                    setEditingTrainer(null);
+                    editForm.reset();
+                  }}
+                  data-testid="button-cancel-edit"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={updateMutation.isPending}
+                  data-testid="button-save-edit"
+                >
+                  {updateMutation.isPending ? "Saving..." : "Save Changes"}
+                </Button>
+              </div>
+            </form>
+          </Form>
         </DialogContent>
       </Dialog>
 
