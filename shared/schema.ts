@@ -16,6 +16,7 @@ export const trainers = pgTable("trainers", {
   username: text("username").unique(),
   password: text("password"),
   bio: text("bio"),
+  role: text("role").notNull().default("trainer"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
