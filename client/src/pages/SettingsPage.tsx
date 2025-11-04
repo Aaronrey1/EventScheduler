@@ -1,0 +1,597 @@
+import { useState, useEffect } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { TrainerSettings } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+
+export default function SettingsPage() {
+  const { toast } = useToast();
+  const { data: settings, isLoading } = useQuery<TrainerSettings>({
+    queryKey: ["/api/settings"],
+  });
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: async (updates: Partial<TrainerSettings>) => {
+      return await apiRequest("PATCH", "/api/settings", updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      toast({
+        title: "Settings saved",
+        description: "Your preferences have been updated successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save settings. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const [profileData, setProfileData] = useState({
+    trainerName: "",
+    bio: "",
+    welcomeMessage: "",
+    timeZone: "America/New_York",
+    language: "en",
+  });
+
+  const [availabilityData, setAvailabilityData] = useState({
+    workingHoursStart: "09:00",
+    workingHoursEnd: "17:00",
+    workingDays: "1,2,3,4,5",
+    bufferBefore: 0,
+    bufferAfter: 0,
+    slotIncrement: 30,
+  });
+
+  const [bookingData, setBookingData] = useState({
+    minNoticeHours: 24,
+    maxBookingDays: 60,
+    maxDailyBookings: null as number | null,
+    maxWeeklyBookings: null as number | null,
+  });
+
+  const [defaultsData, setDefaultsData] = useState({
+    defaultSessionDuration: 60,
+    defaultGroupCapacity: 10,
+  });
+
+  const [displayData, setDisplayData] = useState({
+    dateFormat: "MM/DD/YYYY",
+    timeFormat: "12h",
+  });
+
+  // Initialize form data when settings load
+  useEffect(() => {
+    if (settings) {
+      setProfileData({
+        trainerName: settings.trainerName || "",
+        bio: settings.bio || "",
+        welcomeMessage: settings.welcomeMessage || "",
+        timeZone: settings.timeZone || "America/New_York",
+        language: settings.language || "en",
+      });
+      setAvailabilityData({
+        workingHoursStart: settings.workingHoursStart || "09:00",
+        workingHoursEnd: settings.workingHoursEnd || "17:00",
+        workingDays: settings.workingDays || "1,2,3,4,5",
+        bufferBefore: settings.bufferBefore || 0,
+        bufferAfter: settings.bufferAfter || 0,
+        slotIncrement: settings.slotIncrement || 30,
+      });
+      setBookingData({
+        minNoticeHours: settings.minNoticeHours || 24,
+        maxBookingDays: settings.maxBookingDays || 60,
+        maxDailyBookings: settings.maxDailyBookings,
+        maxWeeklyBookings: settings.maxWeeklyBookings,
+      });
+      setDefaultsData({
+        defaultSessionDuration: settings.defaultSessionDuration || 60,
+        defaultGroupCapacity: settings.defaultGroupCapacity || 10,
+      });
+      setDisplayData({
+        dateFormat: settings.dateFormat || "MM/DD/YYYY",
+        timeFormat: settings.timeFormat || "12h",
+      });
+    }
+  }, [settings]);
+
+  const handleSaveProfile = () => {
+    updateSettingsMutation.mutate(profileData);
+  };
+
+  const handleSaveAvailability = () => {
+    updateSettingsMutation.mutate(availabilityData);
+  };
+
+  const handleSaveBooking = () => {
+    updateSettingsMutation.mutate(bookingData);
+  };
+
+  const handleSaveDefaults = () => {
+    updateSettingsMutation.mutate(defaultsData);
+  };
+
+  const handleSaveDisplay = () => {
+    updateSettingsMutation.mutate(displayData);
+  };
+
+  const weekDays = [
+    { value: "0", label: "Sunday" },
+    { value: "1", label: "Monday" },
+    { value: "2", label: "Tuesday" },
+    { value: "3", label: "Wednesday" },
+    { value: "4", label: "Thursday" },
+    { value: "5", label: "Friday" },
+    { value: "6", label: "Saturday" },
+  ];
+
+  const toggleWorkingDay = (day: string) => {
+    const days = availabilityData.workingDays.split(",");
+    const index = days.indexOf(day);
+    if (index > -1) {
+      days.splice(index, 1);
+    } else {
+      days.push(day);
+      days.sort();
+    }
+    setAvailabilityData({ ...availabilityData, workingDays: days.join(",") });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-8">
+        <div className="text-center py-12 text-muted-foreground">Loading settings...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 max-w-4xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-3xl font-semibold">Settings</h1>
+        <p className="text-muted-foreground mt-1">
+          Manage your profile, availability, and booking preferences
+        </p>
+      </div>
+
+      <Tabs defaultValue="profile" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-5">
+          <TabsTrigger value="profile" data-testid="tab-profile">Profile</TabsTrigger>
+          <TabsTrigger value="availability" data-testid="tab-availability">Availability</TabsTrigger>
+          <TabsTrigger value="booking" data-testid="tab-booking">Booking Rules</TabsTrigger>
+          <TabsTrigger value="defaults" data-testid="tab-defaults">Defaults</TabsTrigger>
+          <TabsTrigger value="display" data-testid="tab-display">Display</TabsTrigger>
+        </TabsList>
+
+        {/* Profile Settings */}
+        <TabsContent value="profile" className="space-y-4">
+          <Card className="p-6 space-y-4">
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Profile Information</h3>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="trainerName">Your Name</Label>
+                  <Input
+                    id="trainerName"
+                    placeholder="John Doe"
+                    value={profileData.trainerName}
+                    onChange={(e) => setProfileData({ ...profileData, trainerName: e.target.value })}
+                    data-testid="input-trainer-name"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    This name will be displayed on your booking page
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="bio">Bio</Label>
+                  <Textarea
+                    id="bio"
+                    placeholder="Tell customers about yourself and your training expertise..."
+                    value={profileData.bio}
+                    onChange={(e) => setProfileData({ ...profileData, bio: e.target.value })}
+                    rows={4}
+                    data-testid="input-bio"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="welcomeMessage">Welcome Message</Label>
+                  <Textarea
+                    id="welcomeMessage"
+                    placeholder="Welcome! Book your training session..."
+                    value={profileData.welcomeMessage}
+                    onChange={(e) => setProfileData({ ...profileData, welcomeMessage: e.target.value })}
+                    rows={3}
+                    data-testid="input-welcome-message"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    This message appears at the top of your booking page
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="timeZone">Time Zone</Label>
+                    <Select
+                      value={profileData.timeZone}
+                      onValueChange={(value) => setProfileData({ ...profileData, timeZone: value })}
+                    >
+                      <SelectTrigger data-testid="select-timezone">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="America/New_York">Eastern Time</SelectItem>
+                        <SelectItem value="America/Chicago">Central Time</SelectItem>
+                        <SelectItem value="America/Denver">Mountain Time</SelectItem>
+                        <SelectItem value="America/Los_Angeles">Pacific Time</SelectItem>
+                        <SelectItem value="Europe/London">London</SelectItem>
+                        <SelectItem value="Europe/Paris">Paris</SelectItem>
+                        <SelectItem value="Asia/Tokyo">Tokyo</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="language">Language</Label>
+                    <Select
+                      value={profileData.language}
+                      onValueChange={(value) => setProfileData({ ...profileData, language: value })}
+                    >
+                      <SelectTrigger data-testid="select-language">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="en">English</SelectItem>
+                        <SelectItem value="es">Spanish</SelectItem>
+                        <SelectItem value="fr">French</SelectItem>
+                        <SelectItem value="de">German</SelectItem>
+                        <SelectItem value="pt">Portuguese</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              onClick={handleSaveProfile}
+              disabled={updateSettingsMutation.isPending}
+              data-testid="button-save-profile"
+            >
+              {updateSettingsMutation.isPending ? "Saving..." : "Save Profile"}
+            </Button>
+          </Card>
+        </TabsContent>
+
+        {/* Availability Settings */}
+        <TabsContent value="availability" className="space-y-4">
+          <Card className="p-6 space-y-4">
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Working Hours</h3>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="workingHoursStart">Start Time</Label>
+                    <Input
+                      id="workingHoursStart"
+                      type="time"
+                      value={availabilityData.workingHoursStart}
+                      onChange={(e) => setAvailabilityData({ ...availabilityData, workingHoursStart: e.target.value })}
+                      data-testid="input-working-hours-start"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="workingHoursEnd">End Time</Label>
+                    <Input
+                      id="workingHoursEnd"
+                      type="time"
+                      value={availabilityData.workingHoursEnd}
+                      onChange={(e) => setAvailabilityData({ ...availabilityData, workingHoursEnd: e.target.value })}
+                      data-testid="input-working-hours-end"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Working Days</Label>
+                  <div className="grid grid-cols-4 gap-3">
+                    {weekDays.map((day) => (
+                      <div key={day.value} className="flex items-center space-x-2">
+                        <Switch
+                          checked={availabilityData.workingDays.split(",").includes(day.value)}
+                          onCheckedChange={() => toggleWorkingDay(day.value)}
+                          data-testid={`switch-day-${day.value}`}
+                        />
+                        <Label className="cursor-pointer">{day.label}</Label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Buffer Times</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="bufferBefore">Before Meeting (minutes)</Label>
+                  <Input
+                    id="bufferBefore"
+                    type="number"
+                    min="0"
+                    max="120"
+                    value={availabilityData.bufferBefore}
+                    onChange={(e) => setAvailabilityData({ ...availabilityData, bufferBefore: parseInt(e.target.value) })}
+                    data-testid="input-buffer-before"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Time blocked before each session
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="bufferAfter">After Meeting (minutes)</Label>
+                  <Input
+                    id="bufferAfter"
+                    type="number"
+                    min="0"
+                    max="120"
+                    value={availabilityData.bufferAfter}
+                    onChange={(e) => setAvailabilityData({ ...availabilityData, bufferAfter: parseInt(e.target.value) })}
+                    data-testid="input-buffer-after"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Time blocked after each session
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Time Slot Settings</h3>
+              <div className="space-y-2">
+                <Label htmlFor="slotIncrement">Slot Increment (minutes)</Label>
+                <Select
+                  value={availabilityData.slotIncrement.toString()}
+                  onValueChange={(value) => setAvailabilityData({ ...availabilityData, slotIncrement: parseInt(value) })}
+                >
+                  <SelectTrigger data-testid="select-slot-increment">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="15">15 minutes</SelectItem>
+                    <SelectItem value="30">30 minutes</SelectItem>
+                    <SelectItem value="60">60 minutes</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  How often time slots should start (e.g., 9:00, 9:30, 10:00)
+                </p>
+              </div>
+            </div>
+
+            <Button
+              onClick={handleSaveAvailability}
+              disabled={updateSettingsMutation.isPending}
+              data-testid="button-save-availability"
+            >
+              {updateSettingsMutation.isPending ? "Saving..." : "Save Availability"}
+            </Button>
+          </Card>
+        </TabsContent>
+
+        {/* Booking Rules */}
+        <TabsContent value="booking" className="space-y-4">
+          <Card className="p-6 space-y-4">
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Booking Window</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="minNoticeHours">Minimum Notice (hours)</Label>
+                  <Input
+                    id="minNoticeHours"
+                    type="number"
+                    min="0"
+                    value={bookingData.minNoticeHours}
+                    onChange={(e) => setBookingData({ ...bookingData, minNoticeHours: parseInt(e.target.value) })}
+                    data-testid="input-min-notice"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Require bookings at least this many hours in advance
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="maxBookingDays">Max Booking Window (days)</Label>
+                  <Input
+                    id="maxBookingDays"
+                    type="number"
+                    min="1"
+                    value={bookingData.maxBookingDays}
+                    onChange={(e) => setBookingData({ ...bookingData, maxBookingDays: parseInt(e.target.value) })}
+                    data-testid="input-max-booking-days"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Allow bookings up to this many days in the future
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Booking Limits</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="maxDailyBookings">Max Daily Bookings</Label>
+                  <Input
+                    id="maxDailyBookings"
+                    type="number"
+                    min="1"
+                    placeholder="Unlimited"
+                    value={bookingData.maxDailyBookings || ""}
+                    onChange={(e) => setBookingData({ ...bookingData, maxDailyBookings: e.target.value ? parseInt(e.target.value) : null })}
+                    data-testid="input-max-daily"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Leave empty for unlimited
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="maxWeeklyBookings">Max Weekly Bookings</Label>
+                  <Input
+                    id="maxWeeklyBookings"
+                    type="number"
+                    min="1"
+                    placeholder="Unlimited"
+                    value={bookingData.maxWeeklyBookings || ""}
+                    onChange={(e) => setBookingData({ ...bookingData, maxWeeklyBookings: e.target.value ? parseInt(e.target.value) : null })}
+                    data-testid="input-max-weekly"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Leave empty for unlimited
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              onClick={handleSaveBooking}
+              disabled={updateSettingsMutation.isPending}
+              data-testid="button-save-booking"
+            >
+              {updateSettingsMutation.isPending ? "Saving..." : "Save Booking Rules"}
+            </Button>
+          </Card>
+        </TabsContent>
+
+        {/* Event Defaults */}
+        <TabsContent value="defaults" className="space-y-4">
+          <Card className="p-6 space-y-4">
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Default Session Settings</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="defaultSessionDuration">Default Duration (minutes)</Label>
+                  <Select
+                    value={defaultsData.defaultSessionDuration.toString()}
+                    onValueChange={(value) => setDefaultsData({ ...defaultsData, defaultSessionDuration: parseInt(value) })}
+                  >
+                    <SelectTrigger data-testid="select-default-duration">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="30">30 minutes</SelectItem>
+                      <SelectItem value="45">45 minutes</SelectItem>
+                      <SelectItem value="60">1 hour</SelectItem>
+                      <SelectItem value="90">1.5 hours</SelectItem>
+                      <SelectItem value="120">2 hours</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Default length for new time slots
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="defaultGroupCapacity">Default Group Capacity</Label>
+                  <Input
+                    id="defaultGroupCapacity"
+                    type="number"
+                    min="2"
+                    max="100"
+                    value={defaultsData.defaultGroupCapacity}
+                    onChange={(e) => setDefaultsData({ ...defaultsData, defaultGroupCapacity: parseInt(e.target.value) })}
+                    data-testid="input-default-capacity"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Default maximum attendees for group sessions
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              onClick={handleSaveDefaults}
+              disabled={updateSettingsMutation.isPending}
+              data-testid="button-save-defaults"
+            >
+              {updateSettingsMutation.isPending ? "Saving..." : "Save Defaults"}
+            </Button>
+          </Card>
+        </TabsContent>
+
+        {/* Display Settings */}
+        <TabsContent value="display" className="space-y-4">
+          <Card className="p-6 space-y-4">
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Format Preferences</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="dateFormat">Date Format</Label>
+                  <Select
+                    value={displayData.dateFormat}
+                    onValueChange={(value) => setDisplayData({ ...displayData, dateFormat: value })}
+                  >
+                    <SelectTrigger data-testid="select-date-format">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="MM/DD/YYYY">MM/DD/YYYY (12/31/2025)</SelectItem>
+                      <SelectItem value="DD/MM/YYYY">DD/MM/YYYY (31/12/2025)</SelectItem>
+                      <SelectItem value="YYYY-MM-DD">YYYY-MM-DD (2025-12-31)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="timeFormat">Time Format</Label>
+                  <Select
+                    value={displayData.timeFormat}
+                    onValueChange={(value) => setDisplayData({ ...displayData, timeFormat: value })}
+                  >
+                    <SelectTrigger data-testid="select-time-format">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="12h">12-hour (2:30 PM)</SelectItem>
+                      <SelectItem value="24h">24-hour (14:30)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              onClick={handleSaveDisplay}
+              disabled={updateSettingsMutation.isPending}
+              data-testid="button-save-display"
+            >
+              {updateSettingsMutation.isPending ? "Saving..." : "Save Display Settings"}
+            </Button>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

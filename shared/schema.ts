@@ -31,6 +31,35 @@ export const bookings = pgTable("bookings", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const trainerSettings = pgTable("trainer_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  // Profile Settings
+  trainerName: text("trainer_name"),
+  bio: text("bio"),
+  welcomeMessage: text("welcome_message"),
+  timeZone: text("time_zone").default("America/New_York"),
+  language: text("language").default("en"),
+  // Availability Settings
+  workingHoursStart: text("working_hours_start").default("09:00"),
+  workingHoursEnd: text("working_hours_end").default("17:00"),
+  workingDays: text("working_days").default("1,2,3,4,5"), // comma-separated: 0=Sun, 6=Sat
+  bufferBefore: integer("buffer_before").default(0), // minutes
+  bufferAfter: integer("buffer_after").default(0), // minutes
+  slotIncrement: integer("slot_increment").default(30), // minutes
+  // Booking Rules
+  minNoticeHours: integer("min_notice_hours").default(24),
+  maxBookingDays: integer("max_booking_days").default(60),
+  maxDailyBookings: integer("max_daily_bookings"),
+  maxWeeklyBookings: integer("max_weekly_bookings"),
+  // Event Defaults
+  defaultSessionDuration: integer("default_session_duration").default(60), // minutes
+  defaultGroupCapacity: integer("default_group_capacity").default(10),
+  // Display Settings
+  dateFormat: text("date_format").default("MM/DD/YYYY"),
+  timeFormat: text("time_format").default("12h"), // "12h" or "24h"
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
 });
@@ -46,9 +75,16 @@ export const insertBookingSchema = createInsertSchema(bookings).omit({
   status: true,
 });
 
+export const insertTrainerSettingsSchema = createInsertSchema(trainerSettings).omit({
+  id: true,
+  updatedAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type TimeSlot = typeof timeSlots.$inferSelect;
 export type InsertTimeSlot = z.infer<typeof insertTimeSlotSchema>;
 export type Booking = typeof bookings.$inferSelect;
 export type InsertBooking = z.infer<typeof insertBookingSchema>;
+export type TrainerSettings = typeof trainerSettings.$inferSelect;
+export type InsertTrainerSettings = z.infer<typeof insertTrainerSettingsSchema>;

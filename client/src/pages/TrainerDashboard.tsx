@@ -35,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import SettingsPage from "./SettingsPage";
 
 type BookingWithDetails = {
   id: string;
@@ -51,9 +52,7 @@ type BookingWithDetails = {
   maxCapacity: number;
 };
 
-function AppSidebar() {
-  const [activeView, setActiveView] = useState("dashboard");
-
+function AppSidebar({ activeView, setActiveView }: { activeView: string; setActiveView: (view: string) => void }) {
   const menuItems = [
     { title: "Dashboard", icon: LayoutDashboard, view: "dashboard" },
     { title: "Availability", icon: Calendar, view: "availability" },
@@ -223,6 +222,7 @@ function CreateSlotModal() {
 }
 
 export default function TrainerDashboard() {
+  const [activeView, setActiveView] = useState("dashboard");
   const { data: bookingsWithDetails = [], isLoading } = useQuery<BookingWithDetails[]>({
     queryKey: ["/api/bookings/details"],
   });
@@ -260,66 +260,88 @@ export default function TrainerDashboard() {
   return (
     <SidebarProvider style={style as React.CSSProperties}>
       <div className="flex h-screen w-full">
-        <AppSidebar />
+        <AppSidebar activeView={activeView} setActiveView={setActiveView} />
         <div className="flex flex-col flex-1">
           <header className="flex items-center justify-between p-4 border-b h-16">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
             <ThemeToggle />
           </header>
           
-          <main className="flex-1 overflow-auto p-6">
-            <div className="max-w-6xl mx-auto space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h1 className="text-3xl font-semibold">Dashboard</h1>
-                  <p className="text-muted-foreground mt-1">
-                    Manage your training sessions and bookings
+          <main className="flex-1 overflow-auto">
+            {activeView === "settings" ? (
+              <SettingsPage />
+            ) : activeView === "availability" ? (
+              <div className="p-6">
+                <div className="max-w-4xl mx-auto">
+                  <h1 className="text-3xl font-semibold mb-2">Availability</h1>
+                  <p className="text-muted-foreground mb-6">
+                    Manage your time slots and recurring availability
                   </p>
-                </div>
-                <CreateSlotModal />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card className="p-6">
-                  <div className="text-sm text-muted-foreground mb-1">Total Bookings</div>
-                  <div className="text-2xl font-semibold">{totalBookings}</div>
-                </Card>
-                <Card className="p-6">
-                  <div className="text-sm text-muted-foreground mb-1">This Week</div>
-                  <div className="text-2xl font-semibold">{thisWeek}</div>
-                </Card>
-                <Card className="p-6">
-                  <div className="text-sm text-muted-foreground mb-1">Active Sessions</div>
-                  <div className="text-2xl font-semibold">{totalBookings}</div>
-                </Card>
-              </div>
-
-              <div>
-                <h2 className="text-xl font-semibold mb-4">Upcoming Sessions</h2>
-                {isLoading ? (
-                  <div className="text-center py-12 text-muted-foreground">Loading...</div>
-                ) : bookingsWithDetails.length === 0 ? (
                   <Card className="p-12 text-center">
                     <Calendar className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                    <p className="text-muted-foreground">No bookings yet</p>
-                    <p className="text-sm text-muted-foreground mt-1">Create time slots to get started</p>
+                    <p className="text-muted-foreground">Advanced availability management coming soon</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      For now, use "Create Slot" from the dashboard to add individual time slots
+                    </p>
                   </Card>
-                ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    {bookingsWithDetails.map((booking) => (
-                      <BookingCard
-                        key={booking.id}
-                        booking={{
-                          ...booking,
-                          customerCompany: booking.customerCompany || undefined,
-                        }}
-                        onCancel={handleCancelBooking}
-                      />
-                    ))}
-                  </div>
-                )}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="p-6">
+                <div className="max-w-6xl mx-auto space-y-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h1 className="text-3xl font-semibold">Dashboard</h1>
+                      <p className="text-muted-foreground mt-1">
+                        Manage your training sessions and bookings
+                      </p>
+                    </div>
+                    <CreateSlotModal />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <Card className="p-6">
+                      <div className="text-sm text-muted-foreground mb-1">Total Bookings</div>
+                      <div className="text-2xl font-semibold">{totalBookings}</div>
+                    </Card>
+                    <Card className="p-6">
+                      <div className="text-sm text-muted-foreground mb-1">This Week</div>
+                      <div className="text-2xl font-semibold">{thisWeek}</div>
+                    </Card>
+                    <Card className="p-6">
+                      <div className="text-sm text-muted-foreground mb-1">Active Sessions</div>
+                      <div className="text-2xl font-semibold">{totalBookings}</div>
+                    </Card>
+                  </div>
+
+                  <div>
+                    <h2 className="text-xl font-semibold mb-4">Upcoming Sessions</h2>
+                    {isLoading ? (
+                      <div className="text-center py-12 text-muted-foreground">Loading...</div>
+                    ) : bookingsWithDetails.length === 0 ? (
+                      <Card className="p-12 text-center">
+                        <Calendar className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                        <p className="text-muted-foreground">No bookings yet</p>
+                        <p className="text-sm text-muted-foreground mt-1">Create time slots to get started</p>
+                      </Card>
+                    ) : (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        {bookingsWithDetails.map((booking) => (
+                          <BookingCard
+                            key={booking.id}
+                            booking={{
+                              ...booking,
+                              customerCompany: booking.customerCompany || undefined,
+                            }}
+                            onCancel={handleCancelBooking}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </main>
         </div>
       </div>
