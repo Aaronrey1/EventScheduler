@@ -110,12 +110,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sessionType,
       });
 
-      // Filter out duplicates (check if slot with same date and time already exists)
+      // Filter out duplicates (check if slot with same date, time, and session type already exists)
       const uniqueSlots = newSlots.filter(newSlot => {
         return !existingSlots.some(existing => 
           existing.date === newSlot.date && 
           existing.startTime === newSlot.startTime &&
-          existing.endTime === newSlot.endTime
+          existing.endTime === newSlot.endTime &&
+          existing.sessionType === newSlot.sessionType
         );
       });
 

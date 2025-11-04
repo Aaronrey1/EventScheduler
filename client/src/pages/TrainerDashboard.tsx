@@ -241,10 +241,11 @@ function AvailabilityView() {
 
   const generateSlotsMutation = useMutation({
     mutationFn: async (params: { trainerId: string; sessionType: string; daysAhead: number }) => {
-      return await apiRequest("POST", `/api/slots/generate/${params.trainerId}`, {
+      const response = await apiRequest("POST", `/api/slots/generate/${params.trainerId}`, {
         sessionType: params.sessionType,
         daysAhead: params.daysAhead,
       });
+      return await response.json();
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/slots/availability"] });
