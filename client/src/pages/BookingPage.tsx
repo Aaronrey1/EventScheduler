@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import SessionTypeSelector from "@/components/SessionTypeSelector";
 import CalendarView from "@/components/CalendarView";
 import TimeSlotPicker from "@/components/TimeSlotPicker";
@@ -14,6 +15,8 @@ import type { TimeSlot, TrainerSettings } from "@shared/schema";
 type SlotWithAvailability = TimeSlot & {
   bookedCount: number;
   available: boolean;
+  availableForOneToOne: boolean;
+  availableForGroup: boolean;
   remainingSpots: number;
 };
 
@@ -33,7 +36,7 @@ export default function BookingPage() {
   });
 
   const createBookingMutation = useMutation({
-    mutationFn: async (data: { slotId: string; customerName: string; customerEmail: string; customerCompany?: string }) => {
+    mutationFn: async (data: { slotId: string; customerName: string; customerEmail: string; customerCompany?: string; sessionType: string }) => {
       return await apiRequest("POST", "/api/bookings", data);
     },
     onSuccess: () => {
@@ -43,11 +46,16 @@ export default function BookingPage() {
     },
   });
 
+  // Filter slots based on selected session type
   const availableDates = Array.from(
     new Set(
       slotsWithAvailability
-        .filter(slot => sessionType ? slot.sessionType === sessionType : true)
-        .filter(slot => slot.available)
+        .filter(slot => {
+          // Filter by session type availability
+          if (sessionType === "one-to-one") return slot.availableForOneToOne;
+          if (sessionType === "group") return slot.availableForGroup;
+          return slot.available;
+        })
         .map(slot => slot.date)
     )
   );
@@ -55,7 +63,12 @@ export default function BookingPage() {
   const availableSlots = selectedDate
     ? slotsWithAvailability
         .filter(slot => slot.date === format(selectedDate, "yyyy-MM-dd"))
-        .filter(slot => sessionType ? slot.sessionType === sessionType : true)
+        .filter(slot => {
+          // Filter by session type availability
+          if (sessionType === "one-to-one") return slot.availableForOneToOne;
+          if (sessionType === "group") return slot.availableForGroup;
+          return slot.available;
+        })
         .map(slot => ({
           id: slot.id,
           startTime: slot.startTime,
@@ -88,7 +101,7 @@ export default function BookingPage() {
   };
 
   const handleFormSubmit = async (data: { name: string; email: string; company: string }) => {
-    if (!selectedSlot) return;
+    if (!selectedSlot || !sessionType) return;
 
     try {
       await createBookingMutation.mutateAsync({
@@ -96,6 +109,7 @@ export default function BookingPage() {
         customerName: data.name,
         customerEmail: data.email,
         customerCompany: data.company || undefined,
+        sessionType,
       });
 
       setBookingData({
@@ -185,7 +199,16 @@ export default function BookingPage() {
 
             {step === "date" && (
               <Card className="p-6">
-                <h3 className="text-lg font-medium mb-4">Choose a Date</h3>
+                <div className="flex items-center gap-3 mb-4">
+                  <Button
+                    variant="ghost"
+                    onClick={() => setStep("type")}
+                    data-testid="button-back-to-type"
+                  >
+                    ← Back
+                  </Button>
+                  <h3 className="text-lg font-medium flex-1">Choose a Date</h3>
+                </div>
                 {isLoadingSlots ? (
                   <div className="text-center py-12 text-muted-foreground">
                     Loading available dates...
@@ -202,7 +225,16 @@ export default function BookingPage() {
 
             {step === "time" && (
               <Card className="p-6">
-                <h3 className="text-lg font-medium mb-4">Select Time Slot</h3>
+                <div className="flex items-center gap-3 mb-4">
+                  <Button
+                    variant="ghost"
+                    onClick={() => setStep("date")}
+                    data-testid="button-back-to-date"
+                  >
+                    ← Back
+                  </Button>
+                  <h3 className="text-lg font-medium flex-1">Select Time Slot</h3>
+                </div>
                 {isLoadingSlots ? (
                   <div className="text-center py-12 text-muted-foreground">
                     Loading available slots...
@@ -220,7 +252,16 @@ export default function BookingPage() {
 
             {step === "info" && (
               <div>
-                <h3 className="text-lg font-medium mb-4">Your Information</h3>
+                <div className="flex items-center gap-3 mb-4">
+                  <Button
+                    variant="ghost"
+                    onClick={() => setStep("time")}
+                    data-testid="button-back-to-time"
+                  >
+                    ← Back
+                  </Button>
+                  <h3 className="text-lg font-medium flex-1">Your Information</h3>
+                </div>
                 <BookingForm 
                   onSubmit={handleFormSubmit} 
                   isSubmitting={createBookingMutation.isPending}

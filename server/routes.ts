@@ -78,19 +78,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Generate slots for a trainer
+  // Generate unified slots for a trainer
   app.post("/api/slots/generate/:trainerId", async (req: any, res) => {
     try {
       const { trainerId } = req.params;
-      const { daysAhead = 30, sessionType = "one-to-one" } = req.body;
-
-      // For now, allow default trainer to generate slots without auth
-      // TODO: Re-add authentication when trainer login is fully implemented
-      // Authorization: trainers can only generate slots for themselves
-      // if (req.user && req.user.id !== trainerId) {
-      //   res.status(403).json({ error: "Forbidden: cannot generate slots for another trainer" });
-      //   return;
-      // }
+      const { daysAhead = 30 } = req.body;
 
       // Get trainer settings
       const settings = await storage.getTrainerSettings(trainerId);
@@ -102,21 +94,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get existing slots to avoid duplicates
       const existingSlots = await storage.getTimeSlots(trainerId);
       
-      // Generate new slots
+      // Generate new unified slots
       const newSlots = generateSlotsForTrainer({
         trainerId,
         settings,
         daysAhead,
-        sessionType,
       });
 
-      // Filter out duplicates (check if slot with same date, time, and session type already exists)
+      // Filter out duplicates (check if slot with same date and time already exists)
       const uniqueSlots = newSlots.filter(newSlot => {
         return !existingSlots.some(existing => 
           existing.date === newSlot.date && 
           existing.startTime === newSlot.startTime &&
-          existing.endTime === newSlot.endTime &&
-          existing.sessionType === newSlot.sessionType
+          existing.endTime === newSlot.endTime
         );
       });
 
@@ -159,14 +149,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const existingBookings = await storage.getBookingsBySlotId(validatedData.slotId);
       
-      if (slot.sessionType === "one-to-one" && existingBookings.length > 0) {
+      // New logic: sessionType is on the booking, not the slot
+      // 1-to-1 booking: reject if ANY booking exists (it takes the entire slot)
+      if (validatedData.sessionType === "one-to-one" && existingBookings.length > 0) {
         res.status(400).json({ error: "This slot is already booked" });
         return;
       }
 
-      if (slot.sessionType === "group" && existingBookings.length >= slot.maxCapacity) {
-        res.status(400).json({ error: "This slot is full" });
-        return;
+      // Group booking: reject if slot is at max capacity OR if there's a 1-to-1 booking
+      if (validatedData.sessionType === "group") {
+        // Check if there's a 1-to-1 booking (which takes the entire slot)
+        const hasOneToOne = existingBookings.some(b => b.sessionType === "one-to-one");
+        if (hasOneToOne) {
+          res.status(400).json({ error: "This slot is booked for a 1-to-1 session" });
+          return;
+        }
+
+        // Check if at capacity
+        if (existingBookings.length >= slot.maxCapacity) {
+          res.status(400).json({ error: "This slot is full" });
+          return;
+        }
       }
 
       const booking = await storage.createBooking(validatedData);
@@ -194,7 +197,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get slots with availability info
+  // Get slots with availability info (unified slots for both 1-to-1 and group)
   app.get("/api/slots/availability", async (_req, res) => {
     try {
       // Only show slots for the default trainer (not all trainers)
@@ -203,17 +206,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         slots.map(async (slot) => {
           const bookings = await storage.getBookingsBySlotId(slot.id);
           const bookedCount = bookings.length;
-          const available = slot.sessionType === "one-to-one" 
-            ? bookedCount === 0 
-            : bookedCount < slot.maxCapacity;
-          const remainingSpots = slot.sessionType === "group" 
-            ? slot.maxCapacity - bookedCount 
-            : (available ? 1 : 0);
+          
+          // Check if there's a 1-to-1 booking (which takes the entire slot)
+          const hasOneToOne = bookings.some(b => b.sessionType === "one-to-one");
+          
+          // Calculate availability for each booking type
+          const availableForOneToOne = bookedCount === 0; // 1-to-1 needs completely empty slot
+          const availableForGroup = !hasOneToOne && bookedCount < slot.maxCapacity; // Group needs no 1-to-1 and space
+          
+          // General availability (for backward compatibility)
+          const available = availableForOneToOne || availableForGroup;
+          const remainingSpots = hasOneToOne ? 0 : slot.maxCapacity - bookedCount;
 
           return {
             ...slot,
             bookedCount,
             available,
+            availableForOneToOne,
+            availableForGroup,
             remainingSpots,
           };
         })

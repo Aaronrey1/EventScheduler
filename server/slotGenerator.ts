@@ -5,14 +5,14 @@ export interface SlotGenerationOptions {
   trainerId: string;
   settings: TrainerSettings;
   daysAhead?: number; // Number of days to generate slots for (default: 30)
-  sessionType?: "one-to-one" | "group"; // Default: "one-to-one"
 }
 
 /**
- * Generates time slots for a trainer based on their settings
+ * Generates unified time slots for a trainer based on their settings.
+ * These slots can be booked as either 1-to-1 or group sessions.
  */
 export function generateSlotsForTrainer(options: SlotGenerationOptions): InsertTimeSlot[] {
-  const { trainerId, settings, daysAhead = 30, sessionType = "one-to-one" } = options;
+  const { trainerId, settings, daysAhead = 30 } = options;
   const slots: InsertTimeSlot[] = [];
 
   // Parse working days (e.g., "1,2,3,4,5" = Mon-Fri), default to Mon-Fri
@@ -31,6 +31,9 @@ export function generateSlotsForTrainer(options: SlotGenerationOptions): InsertT
   // Get buffer times
   const bufferBefore = settings.bufferBefore ?? 0;
   const bufferAfter = settings.bufferAfter ?? 0;
+
+  // Get max capacity (default to group capacity since slots can be booked as either type)
+  const maxCapacity = settings.defaultGroupCapacity || 10;
 
   // Generate slots for the next X days
   const today = new Date();
@@ -58,14 +61,13 @@ export function generateSlotsForTrainer(options: SlotGenerationOptions): InsertT
         break;
       }
 
-      // Create the slot
+      // Create unified slot (can be booked as 1-to-1 or group)
       slots.push({
         trainerId,
         date: format(currentDate, "yyyy-MM-dd"),
         startTime: format(slotStart, "HH:mm"),
         endTime: format(slotEnd, "HH:mm"),
-        sessionType,
-        maxCapacity: sessionType === "group" ? (settings.defaultGroupCapacity || 10) : 1,
+        maxCapacity,
         isRecurring: false,
         recurringPattern: null,
       });

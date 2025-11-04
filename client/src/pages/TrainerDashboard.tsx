@@ -232,7 +232,6 @@ function CreateSlotModal() {
 }
 
 function AvailabilityView() {
-  const [sessionType, setSessionType] = useState<"one-to-one" | "group">("one-to-one");
   const [daysAhead, setDaysAhead] = useState(30);
 
   const { data: settings } = useQuery<TrainerSettings>({
@@ -240,9 +239,8 @@ function AvailabilityView() {
   });
 
   const generateSlotsMutation = useMutation({
-    mutationFn: async (params: { trainerId: string; sessionType: string; daysAhead: number }) => {
+    mutationFn: async (params: { trainerId: string; daysAhead: number }) => {
       const response = await apiRequest("POST", `/api/slots/generate/${params.trainerId}`, {
-        sessionType: params.sessionType,
         daysAhead: params.daysAhead,
       });
       return await response.json();
@@ -263,7 +261,6 @@ function AvailabilityView() {
     }
     generateSlotsMutation.mutate({
       trainerId: settings.trainerId,
-      sessionType,
       daysAhead,
     });
   };
@@ -280,40 +277,25 @@ function AvailabilityView() {
           <div>
             <h3 className="text-lg font-semibold mb-4">Auto-Generate Time Slots</h3>
             <p className="text-sm text-muted-foreground mb-4">
-              Generate slots automatically based on your working hours (configured in Settings). 
-              Your current settings: {settings?.workingHoursStart || "9:00"} - {settings?.workingHoursEnd || "17:00"}, 
+              Generate unified time slots that can be booked as either 1-to-1 or group sessions. 
+              Based on your working hours: {settings?.workingHoursStart || "9:00"} - {settings?.workingHoursEnd || "17:00"}, 
               {settings?.workingDays === "1,2,3,4,5" ? " Monday-Friday" : " Custom days"}
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-              <div className="space-y-2">
-                <Label>Session Type</Label>
-                <Select value={sessionType} onValueChange={(value: any) => setSessionType(value)}>
-                  <SelectTrigger data-testid="select-generate-type">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="one-to-one">1-to-1 Sessions</SelectItem>
-                    <SelectItem value="group">Group Sessions</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Days Ahead</Label>
-                <Select value={daysAhead.toString()} onValueChange={(value) => setDaysAhead(parseInt(value))}>
-                  <SelectTrigger data-testid="select-days-ahead">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="7">1 Week (7 days)</SelectItem>
-                    <SelectItem value="14">2 Weeks (14 days)</SelectItem>
-                    <SelectItem value="30">1 Month (30 days)</SelectItem>
-                    <SelectItem value="60">2 Months (60 days)</SelectItem>
-                    <SelectItem value="90">3 Months (90 days)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-2 mb-6">
+              <Label>Days Ahead</Label>
+              <Select value={daysAhead.toString()} onValueChange={(value) => setDaysAhead(parseInt(value))}>
+                <SelectTrigger data-testid="select-days-ahead">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7">1 Week (7 days)</SelectItem>
+                  <SelectItem value="14">2 Weeks (14 days)</SelectItem>
+                  <SelectItem value="30">1 Month (30 days)</SelectItem>
+                  <SelectItem value="60">2 Months (60 days)</SelectItem>
+                  <SelectItem value="90">3 Months (90 days)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <Button
@@ -322,18 +304,18 @@ function AvailabilityView() {
               className="w-full"
               data-testid="button-generate-slots"
             >
-              {generateSlotsMutation.isPending ? "Generating..." : `Generate ${sessionType === "one-to-one" ? "1-to-1" : "Group"} Slots`}
+              {generateSlotsMutation.isPending ? "Generating..." : "Generate Time Slots"}
             </Button>
           </div>
 
           <div className="border-t pt-6">
             <h3 className="text-lg font-semibold mb-2">How It Works</h3>
             <ul className="text-sm text-muted-foreground space-y-2">
-              <li>• Slots are created based on your working hours in Settings</li>
+              <li>• Unified slots can be booked as either 1-to-1 or group sessions</li>
+              <li>• A 1-to-1 booking takes the entire slot (max capacity: {settings?.defaultGroupCapacity || 10})</li>
+              <li>• Group bookings share the slot until max capacity is reached</li>
               <li>• Each slot duration matches your default session duration ({settings?.defaultSessionDuration || 60} minutes)</li>
-              <li>• Buffer times are automatically applied between sessions</li>
               <li>• Duplicate slots are automatically skipped</li>
-              <li>• You can run this multiple times to extend your availability</li>
             </ul>
           </div>
         </Card>

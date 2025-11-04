@@ -113,8 +113,7 @@ export class MemStorage implements IStorage {
       date: insertSlot.date,
       startTime: insertSlot.startTime,
       endTime: insertSlot.endTime,
-      sessionType: insertSlot.sessionType,
-      maxCapacity: insertSlot.maxCapacity ?? 1,
+      maxCapacity: insertSlot.maxCapacity ?? 10,
       isRecurring: insertSlot.isRecurring ?? false,
       recurringPattern: insertSlot.recurringPattern ?? null,
       createdAt: new Date(),
@@ -147,6 +146,7 @@ export class MemStorage implements IStorage {
       customerName: insertBooking.customerName,
       customerEmail: insertBooking.customerEmail,
       customerCompany: insertBooking.customerCompany ?? null,
+      sessionType: insertBooking.sessionType,
       status: "confirmed",
       createdAt: new Date(),
     };

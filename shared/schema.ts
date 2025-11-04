@@ -27,8 +27,7 @@ export const timeSlots = pgTable("time_slots", {
   date: text("date").notNull(),
   startTime: text("start_time").notNull(),
   endTime: text("end_time").notNull(),
-  sessionType: text("session_type").notNull(), // "one-to-one" or "group"
-  maxCapacity: integer("max_capacity").notNull().default(1),
+  maxCapacity: integer("max_capacity").notNull().default(10), // Default to group capacity
   isRecurring: boolean("is_recurring").notNull().default(false),
   recurringPattern: text("recurring_pattern"), // e.g., "weekly", "biweekly"
   createdAt: timestamp("created_at").defaultNow(),
@@ -40,6 +39,7 @@ export const bookings = pgTable("bookings", {
   customerName: text("customer_name").notNull(),
   customerEmail: text("customer_email").notNull(),
   customerCompany: text("customer_company"),
+  sessionType: text("session_type").notNull(), // "one-to-one" or "group"
   status: text("status").notNull().default("confirmed"), // "confirmed", "cancelled"
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -101,6 +101,8 @@ export const insertBookingSchema = createInsertSchema(bookings).omit({
   id: true,
   createdAt: true,
   status: true,
+}).extend({
+  sessionType: z.enum(["one-to-one", "group"]),
 });
 
 export const insertTrainerSettingsSchema = createInsertSchema(trainerSettings).omit({
