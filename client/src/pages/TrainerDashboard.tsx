@@ -17,6 +17,39 @@ import BookingCard from "@/components/BookingCard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Plus } from "lucide-react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+type BookingWithDetails = {
+  id: string;
+  slotId: string;
+  customerName: string;
+  customerEmail: string;
+  customerCompany: string | null;
+  status: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  sessionType: "one-to-one" | "group";
+  currentCapacity: number;
+  maxCapacity: number;
+};
 
 function AppSidebar() {
   const [activeView, setActiveView] = useState("dashboard");
@@ -54,48 +87,170 @@ function AppSidebar() {
   );
 }
 
+function CreateSlotModal() {
+  const [open, setOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    date: "",
+    startTime: "",
+    endTime: "",
+    sessionType: "one-to-one" as "one-to-one" | "group",
+    maxCapacity: 1,
+  });
+
+  const createSlotMutation = useMutation({
+    mutationFn: async (data: typeof formData) => {
+      return await apiRequest("POST", "/api/slots", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/slots/availability"] });
+      setOpen(false);
+      setFormData({
+        date: "",
+        startTime: "",
+        endTime: "",
+        sessionType: "one-to-one",
+        maxCapacity: 1,
+      });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    createSlotMutation.mutate(formData);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button data-testid="button-create-slot">
+          <Plus className="h-4 w-4 mr-2" />
+          Create Slot
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Create Time Slot</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="date">Date</Label>
+            <Input
+              id="date"
+              type="date"
+              value={formData.date}
+              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+              required
+              data-testid="input-slot-date"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="startTime">Start Time</Label>
+              <Input
+                id="startTime"
+                type="time"
+                value={formData.startTime}
+                onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+                required
+                data-testid="input-slot-start-time"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="endTime">End Time</Label>
+              <Input
+                id="endTime"
+                type="time"
+                value={formData.endTime}
+                onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+                required
+                data-testid="input-slot-end-time"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="sessionType">Session Type</Label>
+            <Select
+              value={formData.sessionType}
+              onValueChange={(value: "one-to-one" | "group") => {
+                setFormData({ 
+                  ...formData, 
+                  sessionType: value,
+                  maxCapacity: value === "one-to-one" ? 1 : 10
+                });
+              }}
+            >
+              <SelectTrigger data-testid="select-session-type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="one-to-one">1-to-1 Training</SelectItem>
+                <SelectItem value="group">Group Training</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {formData.sessionType === "group" && (
+            <div className="space-y-2">
+              <Label htmlFor="maxCapacity">Max Capacity</Label>
+              <Input
+                id="maxCapacity"
+                type="number"
+                min="2"
+                max="50"
+                value={formData.maxCapacity}
+                onChange={(e) => setFormData({ ...formData, maxCapacity: parseInt(e.target.value) })}
+                required
+                data-testid="input-max-capacity"
+              />
+            </div>
+          )}
+
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={createSlotMutation.isPending}
+            data-testid="button-submit-slot"
+          >
+            {createSlotMutation.isPending ? "Creating..." : "Create Slot"}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function TrainerDashboard() {
-  // TODO: remove mock functionality
-  const mockBookings = [
-    {
-      id: "1",
-      date: "2025-11-10",
-      startTime: "10:00",
-      endTime: "11:00",
-      sessionType: "group" as const,
-      customerName: "Sarah Johnson",
-      customerEmail: "sarah.j@techcorp.com",
-      customerCompany: "TechCorp Inc.",
-      currentCapacity: 5,
-      maxCapacity: 10,
+  const { data: bookingsWithDetails = [], isLoading } = useQuery<BookingWithDetails[]>({
+    queryKey: ["/api/bookings/details"],
+  });
+
+  const cancelBookingMutation = useMutation({
+    mutationFn: async (bookingId: string) => {
+      return await apiRequest("DELETE", `/api/bookings/${bookingId}`);
     },
-    {
-      id: "2",
-      date: "2025-11-12",
-      startTime: "14:30",
-      endTime: "15:30",
-      sessionType: "one-to-one" as const,
-      customerName: "Michael Chen",
-      customerEmail: "m.chen@startup.io",
-      customerCompany: "StartupIO",
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/bookings/details"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/slots/availability"] });
     },
-    {
-      id: "3",
-      date: "2025-11-15",
-      startTime: "09:00",
-      endTime: "10:00",
-      sessionType: "group" as const,
-      customerName: "Emma Davis",
-      customerEmail: "emma@consulting.com",
-      customerCompany: "Davis Consulting",
-      currentCapacity: 8,
-      maxCapacity: 10,
-    },
-  ];
+  });
 
   const handleCancelBooking = (bookingId: string) => {
-    console.log("Cancel booking:", bookingId);
+    if (confirm("Are you sure you want to cancel this booking?")) {
+      cancelBookingMutation.mutate(bookingId);
+    }
   };
+
+  const totalBookings = bookingsWithDetails.length;
+  const thisWeek = bookingsWithDetails.filter(b => {
+    const bookingDate = new Date(b.date);
+    const now = new Date();
+    const weekFromNow = new Date(now);
+    weekFromNow.setDate(now.getDate() + 7);
+    return bookingDate >= now && bookingDate <= weekFromNow;
+  }).length;
 
   const style = {
     "--sidebar-width": "16rem",
@@ -121,38 +276,48 @@ export default function TrainerDashboard() {
                     Manage your training sessions and bookings
                   </p>
                 </div>
-                <Button data-testid="button-create-slot">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Slot
-                </Button>
+                <CreateSlotModal />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Card className="p-6">
                   <div className="text-sm text-muted-foreground mb-1">Total Bookings</div>
-                  <div className="text-2xl font-semibold">12</div>
+                  <div className="text-2xl font-semibold">{totalBookings}</div>
                 </Card>
                 <Card className="p-6">
                   <div className="text-sm text-muted-foreground mb-1">This Week</div>
-                  <div className="text-2xl font-semibold">5</div>
+                  <div className="text-2xl font-semibold">{thisWeek}</div>
                 </Card>
                 <Card className="p-6">
-                  <div className="text-sm text-muted-foreground mb-1">Available Slots</div>
-                  <div className="text-2xl font-semibold">8</div>
+                  <div className="text-sm text-muted-foreground mb-1">Active Sessions</div>
+                  <div className="text-2xl font-semibold">{totalBookings}</div>
                 </Card>
               </div>
 
               <div>
                 <h2 className="text-xl font-semibold mb-4">Upcoming Sessions</h2>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {mockBookings.map((booking) => (
-                    <BookingCard
-                      key={booking.id}
-                      booking={booking}
-                      onCancel={handleCancelBooking}
-                    />
-                  ))}
-                </div>
+                {isLoading ? (
+                  <div className="text-center py-12 text-muted-foreground">Loading...</div>
+                ) : bookingsWithDetails.length === 0 ? (
+                  <Card className="p-12 text-center">
+                    <Calendar className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                    <p className="text-muted-foreground">No bookings yet</p>
+                    <p className="text-sm text-muted-foreground mt-1">Create time slots to get started</p>
+                  </Card>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {bookingsWithDetails.map((booking) => (
+                      <BookingCard
+                        key={booking.id}
+                        booking={{
+                          ...booking,
+                          customerCompany: booking.customerCompany || undefined,
+                        }}
+                        onCancel={handleCancelBooking}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </main>

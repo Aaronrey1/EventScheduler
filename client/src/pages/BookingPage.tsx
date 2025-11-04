@@ -6,59 +6,107 @@ import TimeSlotPicker from "@/components/TimeSlotPicker";
 import BookingForm from "@/components/BookingForm";
 import BookingConfirmation from "@/components/BookingConfirmation";
 import ThemeToggle from "@/components/ThemeToggle";
-import { format, addDays } from "date-fns";
+import { format } from "date-fns";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { TimeSlot } from "@shared/schema";
+
+type SlotWithAvailability = TimeSlot & {
+  bookedCount: number;
+  available: boolean;
+  remainingSpots: number;
+};
 
 export default function BookingPage() {
   const [step, setStep] = useState<"type" | "date" | "time" | "info" | "confirmed">("type");
   const [sessionType, setSessionType] = useState<"one-to-one" | "group" | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<SlotWithAvailability | null>(null);
   const [bookingData, setBookingData] = useState<any>(null);
 
-  // TODO: remove mock functionality
-  const mockAvailableDates = [
-    format(addDays(new Date(), 2), "yyyy-MM-dd"),
-    format(addDays(new Date(), 3), "yyyy-MM-dd"),
-    format(addDays(new Date(), 5), "yyyy-MM-dd"),
-    format(addDays(new Date(), 7), "yyyy-MM-dd"),
-    format(addDays(new Date(), 9), "yyyy-MM-dd"),
-    format(addDays(new Date(), 12), "yyyy-MM-dd"),
-    format(addDays(new Date(), 14), "yyyy-MM-dd"),
-  ];
+  const { data: slotsWithAvailability = [], isLoading: isLoadingSlots } = useQuery<SlotWithAvailability[]>({
+    queryKey: ["/api/slots/availability"],
+  });
 
-  // TODO: remove mock functionality
-  const mockTimeSlots = [
-    { id: "1", startTime: "09:00", endTime: "10:00", available: true, remainingSpots: 3, maxCapacity: 10 },
-    { id: "2", startTime: "10:30", endTime: "11:30", available: true, remainingSpots: 7, maxCapacity: 10 },
-    { id: "3", startTime: "13:00", endTime: "14:00", available: false, remainingSpots: 0, maxCapacity: 10 },
-    { id: "4", startTime: "14:30", endTime: "15:30", available: true, remainingSpots: 10, maxCapacity: 10 },
-  ];
+  const createBookingMutation = useMutation({
+    mutationFn: async (data: { slotId: string; customerName: string; customerEmail: string; customerCompany?: string }) => {
+      return await apiRequest("POST", "/api/bookings", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/slots/availability"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/bookings/details"] });
+    },
+  });
+
+  const availableDates = Array.from(
+    new Set(
+      slotsWithAvailability
+        .filter(slot => sessionType ? slot.sessionType === sessionType : true)
+        .filter(slot => slot.available)
+        .map(slot => slot.date)
+    )
+  );
+
+  const availableSlots = selectedDate
+    ? slotsWithAvailability
+        .filter(slot => slot.date === format(selectedDate, "yyyy-MM-dd"))
+        .filter(slot => sessionType ? slot.sessionType === sessionType : true)
+        .map(slot => ({
+          id: slot.id,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          available: slot.available,
+          remainingSpots: slot.remainingSpots,
+          maxCapacity: slot.maxCapacity,
+        }))
+    : [];
 
   const handleSessionTypeSelect = (type: "one-to-one" | "group") => {
     setSessionType(type);
+    setSelectedDate(null);
+    setSelectedSlot(null);
     setStep("date");
   };
 
   const handleDateSelect = (date: Date) => {
     setSelectedDate(date);
+    setSelectedSlot(null);
     setStep("time");
   };
 
   const handleSlotSelect = (slotId: string) => {
-    setSelectedSlot(slotId);
-    setStep("info");
+    const slot = slotsWithAvailability.find(s => s.id === slotId);
+    if (slot) {
+      setSelectedSlot(slot);
+      setStep("info");
+    }
   };
 
-  const handleFormSubmit = (data: { name: string; email: string; company: string }) => {
-    const selectedSlotData = mockTimeSlots.find(s => s.id === selectedSlot);
-    setBookingData({
-      ...data,
-      date: selectedDate ? format(selectedDate, "yyyy-MM-dd") : "",
-      startTime: selectedSlotData?.startTime,
-      endTime: selectedSlotData?.endTime,
-      sessionType,
-    });
-    setStep("confirmed");
+  const handleFormSubmit = async (data: { name: string; email: string; company: string }) => {
+    if (!selectedSlot) return;
+
+    try {
+      await createBookingMutation.mutateAsync({
+        slotId: selectedSlot.id,
+        customerName: data.name,
+        customerEmail: data.email,
+        customerCompany: data.company || undefined,
+      });
+
+      setBookingData({
+        customerName: data.name,
+        customerEmail: data.email,
+        date: selectedSlot.date,
+        startTime: selectedSlot.startTime,
+        endTime: selectedSlot.endTime,
+        sessionType,
+      });
+      setStep("confirmed");
+    } catch (error: any) {
+      console.error("Failed to create booking:", error);
+      alert(error?.message || "Failed to create booking. This slot may no longer be available.");
+    }
   };
 
   const resetBooking = () => {
@@ -103,30 +151,45 @@ export default function BookingPage() {
             {step === "date" && (
               <Card className="p-6">
                 <h3 className="text-lg font-medium mb-4">Choose a Date</h3>
-                <CalendarView
-                  selectedDate={selectedDate}
-                  onSelectDate={handleDateSelect}
-                  availableDates={mockAvailableDates}
-                />
+                {isLoadingSlots ? (
+                  <div className="text-center py-12 text-muted-foreground">
+                    Loading available dates...
+                  </div>
+                ) : (
+                  <CalendarView
+                    selectedDate={selectedDate}
+                    onSelectDate={handleDateSelect}
+                    availableDates={availableDates}
+                  />
+                )}
               </Card>
             )}
 
             {step === "time" && (
               <Card className="p-6">
                 <h3 className="text-lg font-medium mb-4">Select Time Slot</h3>
-                <TimeSlotPicker
-                  slots={mockTimeSlots}
-                  selectedSlot={selectedSlot}
-                  onSelectSlot={handleSlotSelect}
-                  sessionType={sessionType || "one-to-one"}
-                />
+                {isLoadingSlots ? (
+                  <div className="text-center py-12 text-muted-foreground">
+                    Loading available slots...
+                  </div>
+                ) : (
+                  <TimeSlotPicker
+                    slots={availableSlots}
+                    selectedSlot={selectedSlot?.id || null}
+                    onSelectSlot={handleSlotSelect}
+                    sessionType={sessionType || "one-to-one"}
+                  />
+                )}
               </Card>
             )}
 
             {step === "info" && (
               <div>
                 <h3 className="text-lg font-medium mb-4">Your Information</h3>
-                <BookingForm onSubmit={handleFormSubmit} />
+                <BookingForm 
+                  onSubmit={handleFormSubmit} 
+                  isSubmitting={createBookingMutation.isPending}
+                />
               </div>
             )}
           </div>

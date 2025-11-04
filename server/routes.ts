@@ -1,13 +1,160 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { insertTimeSlotSchema, insertBookingSchema } from "@shared/schema";
+import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Time Slots API
+  app.get("/api/slots", async (_req, res) => {
+    try {
+      const slots = await storage.getTimeSlots();
+      res.json(slots);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch time slots" });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.post("/api/slots", async (req, res) => {
+    try {
+      const validatedData = insertTimeSlotSchema.parse(req.body);
+      const slot = await storage.createTimeSlot(validatedData);
+      res.json(slot);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to create time slot" });
+      }
+    }
+  });
+
+  app.delete("/api/slots/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteTimeSlot(id);
+      if (success) {
+        res.json({ success: true });
+      } else {
+        res.status(404).json({ error: "Time slot not found" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete time slot" });
+    }
+  });
+
+  // Bookings API
+  app.get("/api/bookings", async (_req, res) => {
+    try {
+      const bookings = await storage.getBookings();
+      res.json(bookings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch bookings" });
+    }
+  });
+
+  app.post("/api/bookings", async (req, res) => {
+    try {
+      const validatedData = insertBookingSchema.parse(req.body);
+      
+      // Check slot availability
+      const slot = await storage.getTimeSlot(validatedData.slotId);
+      if (!slot) {
+        res.status(404).json({ error: "Time slot not found" });
+        return;
+      }
+
+      const existingBookings = await storage.getBookingsBySlotId(validatedData.slotId);
+      
+      if (slot.sessionType === "one-to-one" && existingBookings.length > 0) {
+        res.status(400).json({ error: "This slot is already booked" });
+        return;
+      }
+
+      if (slot.sessionType === "group" && existingBookings.length >= slot.maxCapacity) {
+        res.status(400).json({ error: "This slot is full" });
+        return;
+      }
+
+      const booking = await storage.createBooking(validatedData);
+      res.json(booking);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to create booking" });
+      }
+    }
+  });
+
+  app.delete("/api/bookings/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.cancelBooking(id);
+      if (success) {
+        res.json({ success: true });
+      } else {
+        res.status(404).json({ error: "Booking not found" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to cancel booking" });
+    }
+  });
+
+  // Get slots with availability info
+  app.get("/api/slots/availability", async (_req, res) => {
+    try {
+      const slots = await storage.getTimeSlots();
+      const slotsWithAvailability = await Promise.all(
+        slots.map(async (slot) => {
+          const bookings = await storage.getBookingsBySlotId(slot.id);
+          const bookedCount = bookings.length;
+          const available = slot.sessionType === "one-to-one" 
+            ? bookedCount === 0 
+            : bookedCount < slot.maxCapacity;
+          const remainingSpots = slot.sessionType === "group" 
+            ? slot.maxCapacity - bookedCount 
+            : (available ? 1 : 0);
+
+          return {
+            ...slot,
+            bookedCount,
+            available,
+            remainingSpots,
+          };
+        })
+      );
+      res.json(slotsWithAvailability);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch slot availability" });
+    }
+  });
+
+  // Get bookings with slot details
+  app.get("/api/bookings/details", async (_req, res) => {
+    try {
+      const bookings = await storage.getBookings();
+      const bookingsWithDetails = await Promise.all(
+        bookings.map(async (booking) => {
+          const slot = await storage.getTimeSlot(booking.slotId);
+          const allBookingsForSlot = await storage.getBookingsBySlotId(booking.slotId);
+          
+          return {
+            ...booking,
+            date: slot?.date,
+            startTime: slot?.startTime,
+            endTime: slot?.endTime,
+            sessionType: slot?.sessionType,
+            currentCapacity: allBookingsForSlot.length,
+            maxCapacity: slot?.maxCapacity,
+          };
+        })
+      );
+      res.json(bookingsWithDetails);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch booking details" });
+    }
+  });
 
   const httpServer = createServer(app);
 
