@@ -196,7 +196,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get slots with availability info
   app.get("/api/slots/availability", async (_req, res) => {
     try {
-      const slots = await storage.getTimeSlots();
+      // Only show slots for the default trainer (not all trainers)
+      const slots = await storage.getTimeSlots("default-trainer");
       const slotsWithAvailability = await Promise.all(
         slots.map(async (slot) => {
           const bookings = await storage.getBookingsBySlotId(slot.id);

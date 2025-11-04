@@ -69,19 +69,20 @@ export default function CalendarView({ selectedDate, onSelectDate, availableDate
           const available = isAvailable(day);
           const past = isPastDate(day);
           const selected = selectedDate && isSameDay(day, selectedDate);
+          const isDisabled = past || !available;
           
           return (
             <button
               key={day.toISOString()}
-              onClick={() => !past && onSelectDate(day)}
-              disabled={past}
+              onClick={() => !isDisabled && onSelectDate(day)}
+              disabled={isDisabled}
               data-testid={`button-date-${format(day, "yyyy-MM-dd")}`}
               className={`
                 h-11 rounded-md text-sm font-medium transition-all
                 ${selected ? "bg-primary text-primary-foreground" : ""}
                 ${!selected && available ? "bg-primary/10 text-foreground hover-elevate" : ""}
                 ${!selected && !available && !past ? "text-muted-foreground opacity-40" : ""}
-                ${past ? "text-muted-foreground opacity-30 cursor-not-allowed" : "cursor-pointer"}
+                ${isDisabled ? "text-muted-foreground opacity-30 cursor-not-allowed" : "cursor-pointer"}
               `}
             >
               {format(day, "d")}
