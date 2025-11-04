@@ -384,6 +384,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/trainers/:id", requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
+      
+      // Check if trainer has any time slots
+      const slots = await storage.getTimeSlots(id);
+      if (slots.length > 0) {
+        return res.status(400).json({ 
+          error: "Cannot delete trainer with existing time slots. Please delete all time slots first." 
+        });
+      }
+      
       const success = await storage.deleteTrainer(id);
       if (success) {
         res.json({ success: true });
@@ -391,6 +400,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.status(404).json({ error: "Trainer not found" });
       }
     } catch (error) {
+      console.error("Failed to delete trainer:", error);
       res.status(500).json({ error: "Failed to delete trainer" });
     }
   });

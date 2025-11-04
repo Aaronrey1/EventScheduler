@@ -163,10 +163,11 @@ export default function TrainersPage() {
         description: "Trainer has been deleted successfully.",
       });
     },
-    onError: () => {
+    onError: (error: any) => {
+      const errorMessage = error?.message || "Failed to delete trainer. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to delete trainer. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     },
