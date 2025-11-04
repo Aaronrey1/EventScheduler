@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, Calendar, Clock, User } from "lucide-react";
-import { format } from "date-fns";
+import { format, parse } from "date-fns";
 
 interface BookingConfirmationProps {
   booking: {
@@ -36,7 +36,7 @@ export default function BookingConfirmation({ booking, onBookAnother }: BookingC
           <Calendar className="h-5 w-5 text-muted-foreground" />
           <div>
             <p className="text-sm text-muted-foreground">Date</p>
-            <p className="font-medium">{format(new Date(booking.date), "MMMM d, yyyy")}</p>
+            <p className="font-medium">{format(parse(booking.date, "yyyy-MM-dd", new Date()), "MMMM d, yyyy")}</p>
           </div>
         </div>
 

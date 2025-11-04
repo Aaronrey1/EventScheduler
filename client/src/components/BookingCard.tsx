@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Clock, User, Users, Mail, Building2, X } from "lucide-react";
-import { format } from "date-fns";
+import { format, parse } from "date-fns";
 
 interface BookingCardProps {
   booking: {
@@ -50,7 +50,7 @@ export default function BookingCard({ booking, onCancel }: BookingCardProps) {
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm">
                 <Calendar className="h-4 w-4 text-muted-foreground" />
-                <span className="font-medium">{format(new Date(booking.date), "MMMM d, yyyy")}</span>
+                <span className="font-medium">{format(parse(booking.date, "yyyy-MM-dd", new Date()), "MMMM d, yyyy")}</span>
               </div>
               
               <div className="flex items-center gap-2 text-sm">
