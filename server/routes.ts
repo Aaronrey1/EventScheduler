@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { insertTimeSlotSchema, insertBookingSchema, insertTrainerSettingsSchema, insertTrainerSchema } from "@shared/schema";
 import { z } from "zod";
 import passport from "passport";
-import { requireAuth } from "./auth";
+import { requireAuth, requireAdmin } from "./auth";
 import { generateSlotsForTrainer } from "./slotGenerator";
 import { hashPassword } from "./passwordUtils";
 
@@ -273,7 +273,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/trainers", async (req, res) => {
+  app.post("/api/trainers", requireAdmin, async (req, res) => {
     try {
       const validatedData = insertTrainerSchema.parse(req.body);
       
@@ -294,7 +294,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/trainers/:id", async (req, res) => {
+  app.patch("/api/trainers/:id", requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const validatedData = insertTrainerSchema.partial().parse(req.body);
@@ -320,7 +320,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/trainers/:id", async (req, res) => {
+  app.delete("/api/trainers/:id", requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const success = await storage.deleteTrainer(id);

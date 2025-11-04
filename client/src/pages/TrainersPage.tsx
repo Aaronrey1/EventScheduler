@@ -385,7 +385,9 @@ export default function TrainersPage() {
                         {trainer.name}
                       </h3>
                       {trainer.role === "admin" && (
-                        <Shield className="h-4 w-4 text-primary" title="Admin" />
+                        <div title="Admin">
+                          <Shield className="h-4 w-4 text-primary" />
+                        </div>
                       )}
                     </div>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">

@@ -83,3 +83,16 @@ export function requireAuth(req: any, res: any, next: any) {
   }
   res.status(401).json({ error: "Authentication required" });
 }
+
+export function requireAdmin(req: any, res: any, next: any) {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  
+  const trainer = req.user as Trainer;
+  if (trainer.role !== "admin") {
+    return res.status(403).json({ error: "Admin access required" });
+  }
+  
+  return next();
+}
