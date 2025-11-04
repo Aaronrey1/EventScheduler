@@ -385,7 +385,7 @@ export default function SettingsPage() {
                     min="0"
                     max="120"
                     value={availabilityData.bufferBefore}
-                    onChange={(e) => setAvailabilityData({ ...availabilityData, bufferBefore: parseInt(e.target.value) })}
+                    onChange={(e) => setAvailabilityData({ ...availabilityData, bufferBefore: parseInt(e.target.value) || 0 })}
                     data-testid="input-buffer-before"
                   />
                   <p className="text-xs text-muted-foreground">
@@ -401,7 +401,7 @@ export default function SettingsPage() {
                     min="0"
                     max="120"
                     value={availabilityData.bufferAfter}
-                    onChange={(e) => setAvailabilityData({ ...availabilityData, bufferAfter: parseInt(e.target.value) })}
+                    onChange={(e) => setAvailabilityData({ ...availabilityData, bufferAfter: parseInt(e.target.value) || 0 })}
                     data-testid="input-buffer-after"
                   />
                   <p className="text-xs text-muted-foreground">
@@ -457,7 +457,7 @@ export default function SettingsPage() {
                     type="number"
                     min="0"
                     value={bookingData.minNoticeHours}
-                    onChange={(e) => setBookingData({ ...bookingData, minNoticeHours: parseInt(e.target.value) })}
+                    onChange={(e) => setBookingData({ ...bookingData, minNoticeHours: parseInt(e.target.value) || 0 })}
                     data-testid="input-min-notice"
                   />
                   <p className="text-xs text-muted-foreground">
@@ -472,7 +472,7 @@ export default function SettingsPage() {
                     type="number"
                     min="1"
                     value={bookingData.maxBookingDays}
-                    onChange={(e) => setBookingData({ ...bookingData, maxBookingDays: parseInt(e.target.value) })}
+                    onChange={(e) => setBookingData({ ...bookingData, maxBookingDays: parseInt(e.target.value) || 1 })}
                     data-testid="input-max-booking-days"
                   />
                   <p className="text-xs text-muted-foreground">
@@ -565,7 +565,7 @@ export default function SettingsPage() {
                     min="2"
                     max="100"
                     value={defaultsData.defaultGroupCapacity}
-                    onChange={(e) => setDefaultsData({ ...defaultsData, defaultGroupCapacity: parseInt(e.target.value) })}
+                    onChange={(e) => setDefaultsData({ ...defaultsData, defaultGroupCapacity: parseInt(e.target.value) || 2 })}
                     data-testid="input-default-capacity"
                   />
                   <p className="text-xs text-muted-foreground">
