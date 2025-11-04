@@ -4,6 +4,8 @@ import { storage } from "./storage";
 import { insertTimeSlotSchema, insertBookingSchema, insertTrainerSettingsSchema } from "@shared/schema";
 import { z } from "zod";
 
+const DEFAULT_TRAINER_ID = "default-trainer";
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Time Slots API
   app.get("/api/slots", async (_req, res) => {
@@ -159,7 +161,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Trainer Settings API
   app.get("/api/settings", async (_req, res) => {
     try {
-      const settings = await storage.getTrainerSettings();
+      const settings = await storage.getTrainerSettings(DEFAULT_TRAINER_ID);
       res.json(settings);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch settings" });
@@ -169,7 +171,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/settings", async (req, res) => {
     try {
       const validatedData = insertTrainerSettingsSchema.partial().parse(req.body);
-      const settings = await storage.updateTrainerSettings(validatedData);
+      const settings = await storage.updateTrainerSettings(DEFAULT_TRAINER_ID, validatedData);
       res.json(settings);
     } catch (error) {
       if (error instanceof z.ZodError) {

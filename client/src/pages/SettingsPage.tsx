@@ -45,8 +45,6 @@ export default function SettingsPage() {
   });
 
   const [profileData, setProfileData] = useState({
-    trainerName: "",
-    bio: "",
     welcomeMessage: "",
     timeZone: "America/New_York",
     language: "en",
@@ -78,12 +76,18 @@ export default function SettingsPage() {
     timeFormat: "12h",
   });
 
+  const [integrationsData, setIntegrationsData] = useState({
+    calendarProvider: null as string | null,
+    calendarConnected: false,
+    emailProvider: null as string | null,
+    emailConnected: false,
+    emailNotificationsEnabled: false,
+  });
+
   // Initialize form data when settings load
   useEffect(() => {
     if (settings) {
       setProfileData({
-        trainerName: settings.trainerName || "",
-        bio: settings.bio || "",
         welcomeMessage: settings.welcomeMessage || "",
         timeZone: settings.timeZone || "America/New_York",
         language: settings.language || "en",
@@ -110,6 +114,13 @@ export default function SettingsPage() {
         dateFormat: settings.dateFormat || "MM/DD/YYYY",
         timeFormat: settings.timeFormat || "12h",
       });
+      setIntegrationsData({
+        calendarProvider: settings.calendarProvider,
+        calendarConnected: settings.calendarConnected || false,
+        emailProvider: settings.emailProvider,
+        emailConnected: settings.emailConnected || false,
+        emailNotificationsEnabled: settings.emailNotificationsEnabled || false,
+      });
     }
   }, [settings]);
 
@@ -131,6 +142,46 @@ export default function SettingsPage() {
 
   const handleSaveDisplay = () => {
     updateSettingsMutation.mutate(displayData);
+  };
+
+  const handleSaveIntegrations = () => {
+    updateSettingsMutation.mutate(integrationsData);
+  };
+
+  const handleConnectCalendar = (provider: string) => {
+    // This will be implemented with actual OAuth flow
+    alert(`Calendar integration with ${provider} will be set up here. This requires OAuth configuration.`);
+  };
+
+  const handleDisconnectCalendar = () => {
+    setIntegrationsData({
+      ...integrationsData,
+      calendarProvider: null,
+      calendarConnected: false,
+    });
+    updateSettingsMutation.mutate({
+      calendarProvider: null,
+      calendarConnected: false,
+    });
+  };
+
+  const handleConnectEmail = (provider: string) => {
+    // This will be implemented with actual integration setup
+    alert(`Email integration with ${provider} will be set up here. This requires API key configuration.`);
+  };
+
+  const handleDisconnectEmail = () => {
+    setIntegrationsData({
+      ...integrationsData,
+      emailProvider: null,
+      emailConnected: false,
+      emailNotificationsEnabled: false,
+    });
+    updateSettingsMutation.mutate({
+      emailProvider: null,
+      emailConnected: false,
+      emailNotificationsEnabled: false,
+    });
   };
 
   const weekDays = [
@@ -173,11 +224,12 @@ export default function SettingsPage() {
       </div>
 
       <Tabs defaultValue="profile" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="profile" data-testid="tab-profile">Profile</TabsTrigger>
           <TabsTrigger value="availability" data-testid="tab-availability">Availability</TabsTrigger>
           <TabsTrigger value="booking" data-testid="tab-booking">Booking Rules</TabsTrigger>
           <TabsTrigger value="defaults" data-testid="tab-defaults">Defaults</TabsTrigger>
+          <TabsTrigger value="integrations" data-testid="tab-integrations">Integrations</TabsTrigger>
           <TabsTrigger value="display" data-testid="tab-display">Display</TabsTrigger>
         </TabsList>
 
@@ -185,34 +237,8 @@ export default function SettingsPage() {
         <TabsContent value="profile" className="space-y-4">
           <Card className="p-6 space-y-4">
             <div>
-              <h3 className="text-lg font-semibold mb-4">Profile Information</h3>
+              <h3 className="text-lg font-semibold mb-4">Profile Settings</h3>
               <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="trainerName">Your Name</Label>
-                  <Input
-                    id="trainerName"
-                    placeholder="John Doe"
-                    value={profileData.trainerName}
-                    onChange={(e) => setProfileData({ ...profileData, trainerName: e.target.value })}
-                    data-testid="input-trainer-name"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    This name will be displayed on your booking page
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="bio">Bio</Label>
-                  <Textarea
-                    id="bio"
-                    placeholder="Tell customers about yourself and your training expertise..."
-                    value={profileData.bio}
-                    onChange={(e) => setProfileData({ ...profileData, bio: e.target.value })}
-                    rows={4}
-                    data-testid="input-bio"
-                  />
-                </div>
-
                 <div className="space-y-2">
                   <Label htmlFor="welcomeMessage">Welcome Message</Label>
                   <Textarea
@@ -538,6 +564,122 @@ export default function SettingsPage() {
             >
               {updateSettingsMutation.isPending ? "Saving..." : "Save Defaults"}
             </Button>
+          </Card>
+        </TabsContent>
+
+        {/* Integrations */}
+        <TabsContent value="integrations" className="space-y-4">
+          <Card className="p-6 space-y-6">
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Calendar Integration</h3>
+              {integrationsData.calendarConnected ? (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between p-4 border rounded-lg">
+                    <div>
+                      <p className="font-medium capitalize">{integrationsData.calendarProvider} Calendar</p>
+                      <p className="text-sm text-muted-foreground">Connected and syncing</p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={handleDisconnectCalendar}
+                      data-testid="button-disconnect-calendar"
+                    >
+                      Disconnect
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Connect your calendar to automatically sync your training sessions
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button
+                      variant="outline"
+                      onClick={() => handleConnectCalendar("google")}
+                      data-testid="button-connect-google-calendar"
+                    >
+                      Connect Google Calendar
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => handleConnectCalendar("outlook")}
+                      data-testid="button-connect-outlook"
+                    >
+                      Connect Outlook
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Email Integration</h3>
+              {integrationsData.emailConnected ? (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between p-4 border rounded-lg">
+                    <div>
+                      <p className="font-medium capitalize">{integrationsData.emailProvider}</p>
+                      <p className="text-sm text-muted-foreground">Connected and ready to send</p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={handleDisconnectEmail}
+                      data-testid="button-disconnect-email"
+                    >
+                      Disconnect
+                    </Button>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      checked={integrationsData.emailNotificationsEnabled}
+                      onCheckedChange={(checked) => {
+                        setIntegrationsData({ ...integrationsData, emailNotificationsEnabled: checked });
+                        updateSettingsMutation.mutate({ emailNotificationsEnabled: checked });
+                      }}
+                      data-testid="switch-email-notifications"
+                    />
+                    <Label>Enable email notifications for new bookings</Label>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Connect an email service to send booking confirmations and reminders
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button
+                      variant="outline"
+                      onClick={() => handleConnectEmail("sendgrid")}
+                      data-testid="button-connect-sendgrid"
+                    >
+                      Connect SendGrid
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => handleConnectEmail("resend")}
+                      data-testid="button-connect-resend"
+                    >
+                      Connect Resend
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => handleConnectEmail("gmail")}
+                      data-testid="button-connect-gmail"
+                    >
+                      Connect Gmail
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => handleConnectEmail("outlook")}
+                      data-testid="button-connect-outlook-email"
+                    >
+                      Connect Outlook
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
           </Card>
         </TabsContent>
 
