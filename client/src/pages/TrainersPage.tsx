@@ -36,18 +36,38 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Mail, User } from "lucide-react";
+import { Plus, Pencil, Trash2, Mail, User, Shield, Key } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Link } from "wouter";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const trainerFormSchema = insertTrainerSchema.extend({
   name: z.string().min(1, "Name is required"),
   email: z.string().email("Valid email is required"),
   bio: z.string().optional(),
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  role: z.enum(["admin", "trainer"]).default("trainer"),
+});
+
+const editTrainerFormSchema = insertTrainerSchema.extend({
+  name: z.string().min(1, "Name is required"),
+  email: z.string().email("Valid email is required"),
+  bio: z.string().optional(),
+  username: z.string().min(3, "Username must be at least 3 characters").optional(),
+  password: z.string().min(6, "Password must be at least 6 characters").optional(),
+  role: z.enum(["admin", "trainer"]).optional(),
 });
 
 type TrainerFormValues = z.infer<typeof trainerFormSchema>;
+type EditTrainerFormValues = z.infer<typeof editTrainerFormSchema>;
 
 export default function TrainersPage() {
   const { toast } = useToast();
@@ -62,15 +82,21 @@ export default function TrainersPage() {
       name: "",
       email: "",
       bio: "",
+      username: "",
+      password: "",
+      role: "trainer",
     },
   });
 
-  const editForm = useForm<TrainerFormValues>({
-    resolver: zodResolver(trainerFormSchema),
+  const editForm = useForm<EditTrainerFormValues>({
+    resolver: zodResolver(editTrainerFormSchema),
     defaultValues: {
       name: "",
       email: "",
       bio: "",
+      username: "",
+      password: "",
+      role: "trainer",
     },
   });
 
@@ -102,7 +128,7 @@ export default function TrainersPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: TrainerFormValues }) => {
+    mutationFn: async ({ id, data }: { id: string; data: EditTrainerFormValues }) => {
       return await apiRequest("PATCH", `/api/trainers/${id}`, data);
     },
     onSuccess: () => {
@@ -150,7 +176,7 @@ export default function TrainersPage() {
     createMutation.mutate(data);
   };
 
-  const onEditSubmit = (data: TrainerFormValues) => {
+  const onEditSubmit = (data: EditTrainerFormValues) => {
     if (!editingTrainer) return;
     updateMutation.mutate({
       id: editingTrainer.id,
@@ -164,6 +190,9 @@ export default function TrainersPage() {
       name: trainer.name,
       email: trainer.email,
       bio: trainer.bio || "",
+      username: trainer.username || "",
+      password: "",
+      role: (trainer.role as "admin" | "trainer") || "trainer",
     });
     setIsEditDialogOpen(true);
   };
@@ -256,6 +285,53 @@ export default function TrainersPage() {
                       </FormItem>
                     )}
                   />
+                  <FormField
+                    control={addForm.control}
+                    name="username"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Username</FormLabel>
+                        <FormControl>
+                          <Input placeholder="username" {...field} data-testid="input-trainer-username" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={addForm.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                          <Input type="password" placeholder="••••••" {...field} data-testid="input-trainer-password" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={addForm.control}
+                    name="role"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Role</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger data-testid="select-trainer-role">
+                              <SelectValue placeholder="Select role" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="trainer">Trainer</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                   <div className="flex justify-end gap-2">
                     <Button
                       type="button"
@@ -304,13 +380,24 @@ export default function TrainersPage() {
               <Card key={trainer.id} className="p-6 space-y-4" data-testid={`card-trainer-${trainer.id}`}>
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <h3 className="font-semibold text-lg" data-testid={`text-trainer-name-${trainer.id}`}>
-                      {trainer.name}
-                    </h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold text-lg" data-testid={`text-trainer-name-${trainer.id}`}>
+                        {trainer.name}
+                      </h3>
+                      {trainer.role === "admin" && (
+                        <Shield className="h-4 w-4 text-primary" title="Admin" />
+                      )}
+                    </div>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
                       <Mail className="h-3 w-3" />
                       <span data-testid={`text-trainer-email-${trainer.id}`}>{trainer.email}</span>
                     </div>
+                    {trainer.username && (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                        <User className="h-3 w-3" />
+                        <span data-testid={`text-trainer-username-${trainer.id}`}>{trainer.username}</span>
+                      </div>
+                    )}
                   </div>
                   <div
                     className={`h-2 w-2 rounded-full ${
@@ -403,6 +490,53 @@ export default function TrainersPage() {
                         data-testid="input-edit-bio"
                       />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="username"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Username</FormLabel>
+                    <FormControl>
+                      <Input placeholder="username" {...field} value={field.value || ""} data-testid="input-edit-username" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Password (leave blank to keep current)</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="••••••" {...field} value={field.value || ""} data-testid="input-edit-password" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Role</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-edit-role">
+                          <SelectValue placeholder="Select role" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="trainer">Trainer</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
