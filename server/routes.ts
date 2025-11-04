@@ -230,6 +230,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
       res.json(slotsWithAvailability);
     } catch (error) {
+      console.error("Failed to fetch slot availability:", error);
       res.status(500).json({ error: "Failed to fetch slot availability" });
     }
   });

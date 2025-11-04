@@ -16,16 +16,32 @@ The backend is an Express.js application written in TypeScript, providing a REST
 
 ### Data Storage
 The application uses a PostgreSQL database, accessed via Neon's serverless driver, and managed with Drizzle ORM for type-safe queries. Drizzle-kit handles schema migrations, and Drizzle-Zod provides runtime validation.
+
 **Data Models include:**
 - **Users**: For trainer authentication (username, password, role).
-- **Time Slots**: Stores session details (date, time, capacity, type).
-- **Bookings**: Records customer reservations (customer info, slot link, status).
+- **Time Slots**: Stores unified session details (date, time, capacity) - no session type stored on slots.
+- **Bookings**: Records customer reservations (customer info, slot link, sessionType, status).
 - **Trainer Settings**: Configurable trainer preferences (profile, availability, booking rules, event defaults, display).
+
+**Unified Slot Architecture (November 2025):**
+The system uses a unified slot model where:
+- Time slots are created without a session type - they can be booked as either 1-to-1 or group sessions
+- `sessionType` field moved from `time_slots` to `bookings` table
+- Each booking tracks whether it's a "one-to-one" or "group" booking
+- Booking validation rules:
+  - **1-to-1 bookings**: Require a completely empty slot (no existing bookings)
+  - **Group bookings**: Require no existing 1-to-1 booking and remaining capacity (bookedCount < maxCapacity)
+- Availability API returns session-type-specific flags:
+  - `availableForOneToOne`: true if slot has zero bookings
+  - `availableForGroup`: true if no 1-to-1 bookings exist and capacity remains
+  - `available`: general flag (true if either type can book)
+- Frontend filters available dates and times based on selected session type to prevent unreachable bookings
 
 ### System Design Choices
 - **Storage Abstraction**: An interface-based storage layer (`IStorage`) allows for swappable implementations (e.g., in-memory for development, PostgreSQL for production) without altering business logic.
 - **ORM Choice**: Drizzle ORM was selected over Prisma for its lightweight nature and strong PostgreSQL support.
 - **Framework Separation**: Express.js was chosen for the backend to maintain a clear separation from the React frontend, avoiding a monolithic framework like Next.js for the entire application.
+- **Unified Slot Model**: Slots are session-type agnostic; bookings determine the session type. This provides linked availability where booking one type affects the other type's availability naturally.
 
 ## External Dependencies
 
