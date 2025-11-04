@@ -11,7 +11,8 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { Calendar, LayoutDashboard, Settings } from "lucide-react";
+import { Calendar, LayoutDashboard, Settings, Users } from "lucide-react";
+import { Link } from "wouter";
 import ThemeToggle from "@/components/ThemeToggle";
 import BookingCard from "@/components/BookingCard";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,14 @@ function AppSidebar({ activeView, setActiveView }: { activeView: string; setActi
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild data-testid="button-nav-trainers">
+                  <Link href="/trainers">
+                    <Users className="h-4 w-4" />
+                    <span>Trainers</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
