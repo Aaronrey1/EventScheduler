@@ -15,6 +15,7 @@ This is a fully functional customer training scheduling platform that enables tr
 - ✅ Customer information collection during booking (name, email, company)
 - ✅ Booking cancellation functionality
 - ✅ Real-time slot availability updates showing remaining capacity for group sessions
+- ✅ Comprehensive settings page with profile, availability, booking rules, and display preferences
 - ✅ Clean, professional interface optimized for both trainers and customers
 
 ## User Preferences
@@ -52,6 +53,9 @@ Preferred communication style: Simple, everyday language.
 **Pages**
 - `/` - Customer booking page with multi-step flow
 - `/dashboard` - Trainer dashboard with booking management and slot creation
+  - Dashboard view: Statistics and upcoming bookings list
+  - Availability view: Placeholder for advanced availability management
+  - Settings view: Comprehensive trainer configuration interface
 
 ### Backend Architecture
 
@@ -75,6 +79,8 @@ Preferred communication style: Simple, everyday language.
 - `GET /api/bookings` - List confirmed bookings
 - `GET /api/bookings/details` - Get bookings with slot details included
 - `DELETE /api/bookings/:id` - Cancel booking
+- `GET /api/settings` - Get trainer settings (returns defaults if none exist)
+- `PATCH /api/settings` - Update trainer settings (partial updates supported)
 
 **Storage Layer**
 - Abstract storage interface (`IStorage`) for flexibility
@@ -117,6 +123,12 @@ Preferred communication style: Simple, everyday language.
   - id (UUID), date, startTime, endTime, sessionType, maxCapacity, isRecurring, recurringPattern
 - **Bookings**: Customer reservations linked to time slots with status tracking
   - id (UUID), slotId, customerName, customerEmail, customerCompany, status, createdAt
+- **Trainer Settings**: Comprehensive configuration for trainer preferences
+  - Profile: trainerName, bio, welcomeMessage, timeZone, language
+  - Availability: workingHoursStart, workingHoursEnd, workingDays, bufferBefore, bufferAfter, slotIncrement
+  - Booking Rules: minNoticeHours, maxBookingDays, maxDailyBookings, maxWeeklyBookings
+  - Event Defaults: defaultSessionDuration, defaultGroupCapacity
+  - Display: dateFormat, timeFormat
 
 **Schema Design Decisions**
 - Separate time slots from bookings to support group sessions (many bookings per slot)
@@ -179,10 +191,25 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-**November 4, 2025**
+**November 4, 2025 - Initial MVP Release**
 - Implemented complete booking flow from session type selection to confirmation
 - Built trainer dashboard with slot creation and booking management
 - Created API layer with capacity validation and availability tracking
 - Added real-time cache invalidation for immediate UI updates
 - Implemented loading states and error handling throughout the application
 - Successfully tested end-to-end booking workflow
+
+**November 4, 2025 - Settings Implementation**
+- Added comprehensive settings page inspired by Calendly's configuration options
+- Implemented 5 settings categories: Profile, Availability, Booking Rules, Event Defaults, Display
+- Created trainerSettings data model with 18 configurable fields
+- Built tabbed UI with individual save buttons for each category
+- Settings persist in memory storage with automatic default initialization
+- Profile settings: trainer name, bio, welcome message, timezone selection, language preference
+- Availability settings: working hours, working days (with toggle switches), buffer times, slot increments
+- Booking rules: minimum notice period, maximum booking window, daily/weekly limits
+- Event defaults: default session duration, default group capacity for new slots
+- Display preferences: date format (MM/DD/YYYY, DD/MM/YYYY, YYYY-MM-DD), time format (12h/24h)
+- All settings save independently with toast notifications
+- Settings values persist when navigating between dashboard views
+- Fixed critical bug: replaced useState with useEffect for proper settings data hydration
