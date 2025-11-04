@@ -86,11 +86,15 @@ export function requireAuth(req: any, res: any, next: any) {
 
 export function requireAdmin(req: any, res: any, next: any) {
   if (!req.isAuthenticated()) {
+    console.log("requireAdmin: User not authenticated");
     return res.status(401).json({ error: "Authentication required" });
   }
   
   const trainer = req.user as Trainer;
+  console.log("requireAdmin: User authenticated:", { id: trainer.id, role: trainer.role });
+  
   if (trainer.role !== "admin") {
+    console.log("requireAdmin: User is not admin, role:", trainer.role);
     return res.status(403).json({ error: "Admin access required" });
   }
   
