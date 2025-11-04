@@ -9,8 +9,18 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
 });
 
+export const trainers = pgTable("trainers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  bio: text("bio"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const timeSlots = pgTable("time_slots", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  trainerId: varchar("trainer_id").references(() => trainers.id),
   date: text("date").notNull(),
   startTime: text("start_time").notNull(),
   endTime: text("end_time").notNull(),
@@ -33,9 +43,8 @@ export const bookings = pgTable("bookings", {
 
 export const trainerSettings = pgTable("trainer_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  trainerId: varchar("trainer_id").notNull().references(() => trainers.id),
   // Profile Settings
-  trainerName: text("trainer_name"),
-  bio: text("bio"),
   welcomeMessage: text("welcome_message"),
   timeZone: text("time_zone").default("America/New_York"),
   language: text("language").default("en"),
@@ -57,11 +66,22 @@ export const trainerSettings = pgTable("trainer_settings", {
   // Display Settings
   dateFormat: text("date_format").default("MM/DD/YYYY"),
   timeFormat: text("time_format").default("12h"), // "12h" or "24h"
+  // Integration Settings
+  calendarProvider: text("calendar_provider"), // "google", "outlook", null
+  calendarConnected: boolean("calendar_connected").default(false),
+  emailProvider: text("email_provider"), // "sendgrid", "resend", "gmail", null
+  emailConnected: boolean("email_connected").default(false),
+  emailNotificationsEnabled: boolean("email_notifications_enabled").default(false),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
+});
+
+export const insertTrainerSchema = createInsertSchema(trainers).omit({
+  id: true,
+  createdAt: true,
 });
 
 export const insertTimeSlotSchema = createInsertSchema(timeSlots).omit({
@@ -82,6 +102,8 @@ export const insertTrainerSettingsSchema = createInsertSchema(trainerSettings).o
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+export type Trainer = typeof trainers.$inferSelect;
+export type InsertTrainer = z.infer<typeof insertTrainerSchema>;
 export type TimeSlot = typeof timeSlots.$inferSelect;
 export type InsertTimeSlot = z.infer<typeof insertTimeSlotSchema>;
 export type Booking = typeof bookings.$inferSelect;

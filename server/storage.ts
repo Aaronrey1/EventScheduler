@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type TimeSlot, type InsertTimeSlot, type Booking, type InsertBooking, type TrainerSettings, type InsertTrainerSettings } from "@shared/schema";
+import { type User, type InsertUser, type Trainer, type InsertTrainer, type TimeSlot, type InsertTimeSlot, type Booking, type InsertBooking, type TrainerSettings, type InsertTrainerSettings } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -6,8 +6,14 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   
+  createTrainer(trainer: InsertTrainer): Promise<Trainer>;
+  getTrainers(): Promise<Trainer[]>;
+  getTrainer(id: string): Promise<Trainer | undefined>;
+  updateTrainer(id: string, updates: Partial<InsertTrainer>): Promise<Trainer | undefined>;
+  deleteTrainer(id: string): Promise<boolean>;
+  
   createTimeSlot(slot: InsertTimeSlot): Promise<TimeSlot>;
-  getTimeSlots(): Promise<TimeSlot[]>;
+  getTimeSlots(trainerId?: string): Promise<TimeSlot[]>;
   getTimeSlot(id: string): Promise<TimeSlot | undefined>;
   deleteTimeSlot(id: string): Promise<boolean>;
   
@@ -17,21 +23,23 @@ export interface IStorage {
   getBooking(id: string): Promise<Booking | undefined>;
   cancelBooking(id: string): Promise<boolean>;
   
-  getTrainerSettings(): Promise<TrainerSettings | undefined>;
-  updateTrainerSettings(settings: Partial<InsertTrainerSettings>): Promise<TrainerSettings>;
+  getTrainerSettings(trainerId: string): Promise<TrainerSettings | undefined>;
+  updateTrainerSettings(trainerId: string, settings: Partial<InsertTrainerSettings>): Promise<TrainerSettings>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
+  private trainers: Map<string, Trainer>;
   private timeSlots: Map<string, TimeSlot>;
   private bookings: Map<string, Booking>;
-  private settings: TrainerSettings | undefined;
+  private settings: Map<string, TrainerSettings>;
 
   constructor() {
     this.users = new Map();
+    this.trainers = new Map();
     this.timeSlots = new Map();
     this.bookings = new Map();
-    this.settings = undefined;
+    this.settings = new Map();
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -51,10 +59,46 @@ export class MemStorage implements IStorage {
     return user;
   }
 
+  async createTrainer(insertTrainer: InsertTrainer): Promise<Trainer> {
+    const id = randomUUID();
+    const trainer: Trainer = {
+      id,
+      name: insertTrainer.name,
+      email: insertTrainer.email,
+      bio: insertTrainer.bio ?? null,
+      isActive: insertTrainer.isActive ?? true,
+      createdAt: new Date(),
+    };
+    this.trainers.set(id, trainer);
+    return trainer;
+  }
+
+  async getTrainers(): Promise<Trainer[]> {
+    return Array.from(this.trainers.values());
+  }
+
+  async getTrainer(id: string): Promise<Trainer | undefined> {
+    return this.trainers.get(id);
+  }
+
+  async updateTrainer(id: string, updates: Partial<InsertTrainer>): Promise<Trainer | undefined> {
+    const trainer = this.trainers.get(id);
+    if (!trainer) return undefined;
+    
+    const updated: Trainer = { ...trainer, ...updates };
+    this.trainers.set(id, updated);
+    return updated;
+  }
+
+  async deleteTrainer(id: string): Promise<boolean> {
+    return this.trainers.delete(id);
+  }
+
   async createTimeSlot(insertSlot: InsertTimeSlot): Promise<TimeSlot> {
     const id = randomUUID();
     const slot: TimeSlot = {
       id,
+      trainerId: insertSlot.trainerId ?? null,
       date: insertSlot.date,
       startTime: insertSlot.startTime,
       endTime: insertSlot.endTime,
@@ -68,8 +112,12 @@ export class MemStorage implements IStorage {
     return slot;
   }
 
-  async getTimeSlots(): Promise<TimeSlot[]> {
-    return Array.from(this.timeSlots.values());
+  async getTimeSlots(trainerId?: string): Promise<TimeSlot[]> {
+    const slots = Array.from(this.timeSlots.values());
+    if (trainerId) {
+      return slots.filter(slot => slot.trainerId === trainerId);
+    }
+    return slots;
   }
 
   async getTimeSlot(id: string): Promise<TimeSlot | undefined> {
@@ -118,14 +166,14 @@ export class MemStorage implements IStorage {
     return false;
   }
 
-  async getTrainerSettings(): Promise<TrainerSettings | undefined> {
-    if (!this.settings) {
+  async getTrainerSettings(trainerId: string): Promise<TrainerSettings | undefined> {
+    let settings = this.settings.get(trainerId);
+    if (!settings) {
       // Return default settings
       const id = randomUUID();
-      this.settings = {
+      settings = {
         id,
-        trainerName: null,
-        bio: null,
+        trainerId,
         welcomeMessage: null,
         timeZone: "America/New_York",
         language: "en",
@@ -143,22 +191,29 @@ export class MemStorage implements IStorage {
         defaultGroupCapacity: 10,
         dateFormat: "MM/DD/YYYY",
         timeFormat: "12h",
+        calendarProvider: null,
+        calendarConnected: false,
+        emailProvider: null,
+        emailConnected: false,
+        emailNotificationsEnabled: false,
         updatedAt: new Date(),
       };
+      this.settings.set(trainerId, settings);
     }
-    return this.settings;
+    return settings;
   }
 
-  async updateTrainerSettings(updates: Partial<InsertTrainerSettings>): Promise<TrainerSettings> {
-    const current = await this.getTrainerSettings();
+  async updateTrainerSettings(trainerId: string, updates: Partial<InsertTrainerSettings>): Promise<TrainerSettings> {
+    const current = await this.getTrainerSettings(trainerId);
     if (!current) throw new Error("Settings not initialized");
     
-    this.settings = {
+    const updated = {
       ...current,
       ...updates,
       updatedAt: new Date(),
     };
-    return this.settings;
+    this.settings.set(trainerId, updated);
+    return updated;
   }
 }
 
