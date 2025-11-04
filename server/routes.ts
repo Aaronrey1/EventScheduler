@@ -1,7 +1,7 @@
 import type { Express} from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertTimeSlotSchema, insertBookingSchema, insertTrainerSettingsSchema } from "@shared/schema";
+import { insertTimeSlotSchema, insertBookingSchema, insertTrainerSettingsSchema, insertTrainerSchema } from "@shared/schema";
 import { z } from "zod";
 
 const DEFAULT_TRAINER_ID = "default-trainer";
@@ -155,6 +155,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(bookingsWithDetails);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch booking details" });
+    }
+  });
+
+  // Trainers API
+  app.get("/api/trainers", async (_req, res) => {
+    try {
+      const trainers = await storage.getTrainers();
+      res.json(trainers);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch trainers" });
+    }
+  });
+
+  app.get("/api/trainers/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const trainer = await storage.getTrainer(id);
+      if (trainer) {
+        res.json(trainer);
+      } else {
+        res.status(404).json({ error: "Trainer not found" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch trainer" });
+    }
+  });
+
+  app.post("/api/trainers", async (req, res) => {
+    try {
+      const validatedData = insertTrainerSchema.parse(req.body);
+      const trainer = await storage.createTrainer(validatedData);
+      res.json(trainer);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to create trainer" });
+      }
+    }
+  });
+
+  app.patch("/api/trainers/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertTrainerSchema.partial().parse(req.body);
+      const trainer = await storage.updateTrainer(id, validatedData);
+      if (trainer) {
+        res.json(trainer);
+      } else {
+        res.status(404).json({ error: "Trainer not found" });
+      }
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to update trainer" });
+      }
+    }
+  });
+
+  app.delete("/api/trainers/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteTrainer(id);
+      if (success) {
+        res.json({ success: true });
+      } else {
+        res.status(404).json({ error: "Trainer not found" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete trainer" });
     }
   });
 
