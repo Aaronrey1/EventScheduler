@@ -12,7 +12,26 @@ Preferred communication style: Simple, everyday language.
 The frontend is built with React 18 and TypeScript, using Vite for fast development. UI components are developed with `shadcn/ui` (based on Radix UI) and styled with Tailwind CSS, adhering to Material Design principles. State management is handled by TanStack Query for server state and React hooks for local UI state, ensuring real-time updates through cache invalidation. The application features a multi-step booking flow and a comprehensive trainer dashboard with settings for profile, availability, booking rules, event defaults, integrations, and display. Key libraries include Wouter for routing, Inter font for typography, and `date-fns` for date handling.
 
 ### Backend Architecture
-The backend is an Express.js application written in TypeScript, providing a RESTful API. It uses Zod for validation and a middleware-based architecture. Key features include automatic capacity checking, support for both one-to-one and group sessions, and booking cancellation functionality. The architecture employs an abstract storage interface to allow for flexible data storage implementations. Authentication is handled with Passport.js, supporting trainer login, session management, and role-based access control for 'admin' and 'trainer' roles.
+The backend is an Express.js application written in TypeScript, providing a RESTful API. It uses Zod for validation and a middleware-based architecture. Key features include automatic capacity checking, support for both one-to-one and group sessions, booking cancellation functionality, and calendar-based slot blocking. The architecture employs an abstract storage interface to allow for flexible data storage implementations. 
+
+**Authentication & Authorization:**
+- Passport.js with local strategy for trainer login
+- Session-based authentication with express-session
+- Protected routes using `requireAuth` middleware:
+  - Dashboard and Settings pages (frontend)
+  - Slot management endpoints (POST/DELETE /api/slots)
+  - Settings endpoints (GET/PATCH /api/settings)
+  - Slot generation endpoint (POST /api/slots/generate/:trainerId)
+- Role-based access control for 'admin' and 'trainer' roles
+- Unauthenticated users redirected to login page
+
+**Calendar Integration:**
+- CalendarService integrates with Google Calendar and Outlook Calendar APIs
+- Supports both API key authentication (Google only) and OAuth 2.0 flows
+- Automatically fetches trainer's calendar events when checking availability
+- Blocks time slots that conflict with existing calendar events
+- Graceful degradation if calendar API fails or is not connected
+- Calendar-blocked slots marked as unavailable in availability API response
 
 ### Data Storage
 The application uses a PostgreSQL database, accessed via Neon's serverless driver, and managed with Drizzle ORM for type-safe queries. Drizzle-kit handles schema migrations, and Drizzle-Zod provides runtime validation.
@@ -86,6 +105,24 @@ The application supports real API key and OAuth credential management for calend
 - Save handlers only send relevant fields (no cross-contamination)
 - Empty strings converted to NULL (prevents database pollution)
 - No code path can accidentally re-send or leak credentials
+
+**Calendar Blocking Behavior (November 2025):**
+- When calendar is connected and has valid credentials:
+  - System fetches events from trainer's calendar (next 3 months)
+  - Checks each time slot for conflicts with calendar events
+  - Slots with time overlaps are marked as `calendarBlocked: true`
+  - Blocked slots show as unavailable in booking interface
+  - Prevents double-booking trainer's time
+- When calendar is NOT connected:
+  - All slots show `calendarBlocked: false`
+  - No calendar-based filtering occurs
+  - Only booking capacity rules apply
+
+**Authentication Note:**
+- Google Calendar: Supports both API keys (query parameter) and OAuth (bearer token)
+- Outlook Calendar: OAuth only (Microsoft Graph API requirement)
+- API key authentication is simpler but may have limitations (e.g., requires public calendars)
+- OAuth provides full access with proper scopes
 
 **Future Enhancement:**
 For automatic OAuth flows without manual credential entry, Replit's native connectors can be integrated:
