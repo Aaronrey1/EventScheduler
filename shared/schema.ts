@@ -38,6 +38,7 @@ export const bookings = pgTable("bookings", {
   slotId: varchar("slot_id").notNull().references(() => timeSlots.id),
   customerName: text("customer_name").notNull(),
   customerEmail: text("customer_email").notNull(),
+  customerPhone: text("customer_phone").notNull(),
   customerCompany: text("customer_company"),
   sessionType: text("session_type").notNull(), // "one-to-one" or "group"
   status: text("status").notNull().default("confirmed"), // "confirmed", "cancelled"
