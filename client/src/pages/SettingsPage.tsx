@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -166,8 +167,20 @@ export default function SettingsPage() {
   };
 
   const handleConnectCalendar = (provider: string) => {
-    // This will be implemented with actual OAuth flow
-    alert(`Calendar integration with ${provider} will be set up here. This requires OAuth configuration.`);
+    const newData = {
+      ...integrationsData,
+      calendarProvider: provider,
+      calendarConnected: true,
+    };
+    setIntegrationsData(newData);
+    updateSettingsMutation.mutate({
+      calendarProvider: provider,
+      calendarConnected: true,
+    });
+    toast({
+      title: "Calendar Connected",
+      description: `${provider === 'google' ? 'Google' : 'Outlook'} Calendar connected successfully (Demo Mode)`,
+    });
   };
 
   const handleDisconnectCalendar = () => {
@@ -180,11 +193,29 @@ export default function SettingsPage() {
       calendarProvider: null,
       calendarConnected: false,
     });
+    toast({
+      title: "Calendar Disconnected",
+      description: "Calendar integration has been disconnected",
+    });
   };
 
   const handleConnectEmail = (provider: string) => {
-    // This will be implemented with actual integration setup
-    alert(`Email integration with ${provider} will be set up here. This requires API key configuration.`);
+    const newData = {
+      ...integrationsData,
+      emailProvider: provider,
+      emailConnected: true,
+      emailNotificationsEnabled: true,
+    };
+    setIntegrationsData(newData);
+    updateSettingsMutation.mutate({
+      emailProvider: provider,
+      emailConnected: true,
+      emailNotificationsEnabled: true,
+    });
+    toast({
+      title: "Email Service Connected",
+      description: `${provider.charAt(0).toUpperCase() + provider.slice(1)} connected successfully (Demo Mode)`,
+    });
   };
 
   const handleDisconnectEmail = () => {
@@ -198,6 +229,10 @@ export default function SettingsPage() {
       emailProvider: null,
       emailConnected: false,
       emailNotificationsEnabled: false,
+    });
+    toast({
+      title: "Email Service Disconnected",
+      description: "Email integration has been disconnected",
     });
   };
 
@@ -587,6 +622,12 @@ export default function SettingsPage() {
 
         {/* Integrations */}
         <TabsContent value="integrations" className="space-y-4">
+          <div className="flex items-center gap-2 mb-4">
+            <Badge variant="secondary" data-testid="badge-demo-mode">Demo Mode</Badge>
+            <p className="text-sm text-muted-foreground">
+              Integrations are simulated. To enable real OAuth connections, complete the integration setup flow.
+            </p>
+          </div>
           <Card className="p-6 space-y-6">
             <div>
               <h3 className="text-lg font-semibold mb-4">Calendar Integration</h3>
