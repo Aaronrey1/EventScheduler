@@ -55,23 +55,40 @@ The system uses a unified slot model where:
 
 ## Integrations
 
-**Current Status: Demo Mode (November 2025)**
+**Current Status: Real Credential Management (November 2025)**
 
-The application has integration UI for calendar and email services, currently operating in **demo mode**:
+The application supports real API key and OAuth credential management for calendar and email services:
 
 - **Calendar Integrations**: Google Calendar, Outlook Calendar
 - **Email Integrations**: SendGrid, Resend, Gmail, Outlook Mail
 
-**Demo Mode Behavior:**
-- Connect/disconnect buttons in Settings → Integrations tab save provider choices to the database
-- No actual OAuth flows or API connections are performed
-- UI shows "Demo Mode" badge and explanatory text
-- Toast notifications confirm connection status changes
-- State persists across sessions via PostgreSQL database
-- Email notifications toggle is available when email provider is connected
+**Credential Storage:**
+- Users can paste their own API keys and/or OAuth credentials directly into Settings → Integrations
+- Credentials are securely stored in PostgreSQL in the `trainer_settings` table
+- Fields: `calendar_api_key`, `calendar_client_id`, `calendar_client_secret`, `calendar_refresh_token`
+- Fields: `email_api_key`, `email_client_id`, `email_client_secret`, `email_refresh_token`
+- All credential fields are nullable TEXT columns
 
-**Future Implementation:**
-To enable real integrations, replace the demo handlers in `SettingsPage.tsx` with Replit's native connector OAuth flows:
+**Integration Flow:**
+1. **Connect**: User clicks provider button → Credential form appears → User enters API key OR OAuth credentials → Validation ensures at least one method provided → Credentials saved to database → Connected state shown
+2. **Disconnect**: Sends explicit NULL values for all credential fields → Database purges secrets → Local state cleared → UI returns to provider selection
+3. **Reconnect**: Fresh empty form with no stale credentials → New credentials required
+
+**Provider-Specific Requirements:**
+- **SendGrid/Resend**: API key only
+- **Gmail/Outlook Email**: API key OR OAuth credentials (Client ID + Secret + optional Refresh Token)
+- **Google/Outlook Calendar**: API key OR OAuth credentials (Client ID + Secret + optional Refresh Token)
+
+**Security Features:**
+- Password-masked input fields for all credentials
+- Disconnect handler sends explicit NULLs to purge secrets from database
+- Connect handler resets all fields to prevent credential leakage between providers
+- Save handlers only send relevant fields (no cross-contamination)
+- Empty strings converted to NULL (prevents database pollution)
+- No code path can accidentally re-send or leak credentials
+
+**Future Enhancement:**
+For automatic OAuth flows without manual credential entry, Replit's native connectors can be integrated:
 - `connector:ccfg_google-calendar_DDDBAC03DE404369B74F32E78D` for Google Calendar
 - `connector:ccfg_outlook_01K4BBCKRJKP82N3PYQPZQ6DAK` for Outlook (calendar + email)
 - `connector:ccfg_sendgrid_01K69QKAPBPJ4SWD8GQHGY03D5` for SendGrid

@@ -78,8 +78,16 @@ export const trainerSettings = pgTable("trainer_settings", {
   // Integration Settings
   calendarProvider: text("calendar_provider"), // "google", "outlook", null
   calendarConnected: boolean("calendar_connected").default(false),
-  emailProvider: text("email_provider"), // "sendgrid", "resend", "gmail", null
+  calendarApiKey: text("calendar_api_key"), // API key for calendar integration
+  calendarClientId: text("calendar_client_id"), // OAuth client ID
+  calendarClientSecret: text("calendar_client_secret"), // OAuth client secret
+  calendarRefreshToken: text("calendar_refresh_token"), // OAuth refresh token
+  emailProvider: text("email_provider"), // "sendgrid", "resend", "gmail", "outlook", null
   emailConnected: boolean("email_connected").default(false),
+  emailApiKey: text("email_api_key"), // API key for email service
+  emailClientId: text("email_client_id"), // OAuth client ID (for Gmail/Outlook)
+  emailClientSecret: text("email_client_secret"), // OAuth client secret
+  emailRefreshToken: text("email_refresh_token"), // OAuth refresh token
   emailNotificationsEnabled: boolean("email_notifications_enabled").default(false),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

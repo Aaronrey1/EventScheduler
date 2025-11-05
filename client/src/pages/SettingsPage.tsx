@@ -80,10 +80,21 @@ export default function SettingsPage() {
   const [integrationsData, setIntegrationsData] = useState({
     calendarProvider: null as string | null,
     calendarConnected: false,
+    calendarApiKey: "",
+    calendarClientId: "",
+    calendarClientSecret: "",
+    calendarRefreshToken: "",
     emailProvider: null as string | null,
     emailConnected: false,
+    emailApiKey: "",
+    emailClientId: "",
+    emailClientSecret: "",
+    emailRefreshToken: "",
     emailNotificationsEnabled: false,
   });
+
+  const [showCalendarCredentials, setShowCalendarCredentials] = useState(false);
+  const [showEmailCredentials, setShowEmailCredentials] = useState(false);
 
   const [brandingData, setBrandingData] = useState({
     brandName: "TrainBook",
@@ -125,8 +136,16 @@ export default function SettingsPage() {
       setIntegrationsData({
         calendarProvider: settings.calendarProvider,
         calendarConnected: settings.calendarConnected || false,
+        calendarApiKey: settings.calendarApiKey || "",
+        calendarClientId: settings.calendarClientId || "",
+        calendarClientSecret: settings.calendarClientSecret || "",
+        calendarRefreshToken: settings.calendarRefreshToken || "",
         emailProvider: settings.emailProvider,
         emailConnected: settings.emailConnected || false,
+        emailApiKey: settings.emailApiKey || "",
+        emailClientId: settings.emailClientId || "",
+        emailClientSecret: settings.emailClientSecret || "",
+        emailRefreshToken: settings.emailRefreshToken || "",
         emailNotificationsEnabled: settings.emailNotificationsEnabled || false,
       });
       setBrandingData({
@@ -158,29 +177,21 @@ export default function SettingsPage() {
     updateSettingsMutation.mutate(displayData);
   };
 
-  const handleSaveIntegrations = () => {
-    updateSettingsMutation.mutate(integrationsData);
-  };
-
   const handleSaveBranding = () => {
     updateSettingsMutation.mutate(brandingData);
   };
 
   const handleConnectCalendar = (provider: string) => {
-    const newData = {
+    setIntegrationsData({
       ...integrationsData,
       calendarProvider: provider,
-      calendarConnected: true,
-    };
-    setIntegrationsData(newData);
-    updateSettingsMutation.mutate({
-      calendarProvider: provider,
-      calendarConnected: true,
+      calendarConnected: false,
+      calendarApiKey: "",
+      calendarClientId: "",
+      calendarClientSecret: "",
+      calendarRefreshToken: "",
     });
-    toast({
-      title: "Calendar Connected",
-      description: `${provider === 'google' ? 'Google' : 'Outlook'} Calendar connected successfully (Demo Mode)`,
-    });
+    setShowCalendarCredentials(true);
   };
 
   const handleDisconnectCalendar = () => {
@@ -188,33 +199,94 @@ export default function SettingsPage() {
       ...integrationsData,
       calendarProvider: null,
       calendarConnected: false,
+      calendarApiKey: "",
+      calendarClientId: "",
+      calendarClientSecret: "",
+      calendarRefreshToken: "",
     });
     updateSettingsMutation.mutate({
       calendarProvider: null,
       calendarConnected: false,
+      calendarApiKey: null,
+      calendarClientId: null,
+      calendarClientSecret: null,
+      calendarRefreshToken: null,
     });
     toast({
       title: "Calendar Disconnected",
-      description: "Calendar integration has been disconnected",
+      description: "Calendar integration and credentials have been removed",
     });
   };
 
   const handleConnectEmail = (provider: string) => {
-    const newData = {
+    setIntegrationsData({
       ...integrationsData,
       emailProvider: provider,
-      emailConnected: true,
-      emailNotificationsEnabled: true,
-    };
-    setIntegrationsData(newData);
+      emailConnected: false,
+      emailApiKey: "",
+      emailClientId: "",
+      emailClientSecret: "",
+      emailRefreshToken: "",
+    });
+    setShowEmailCredentials(true);
+  };
+
+  const handleSaveCalendarCredentials = () => {
+    const hasApiKey = integrationsData.calendarApiKey.trim().length > 0;
+    const hasOAuth = integrationsData.calendarClientId.trim().length > 0 && 
+                     integrationsData.calendarClientSecret.trim().length > 0;
+    
+    if (!hasApiKey && !hasOAuth) {
+      toast({
+        title: "Missing Credentials",
+        description: "Please provide either an API key or OAuth credentials (Client ID + Secret)",
+        variant: "destructive",
+      });
+      return;
+    }
+
     updateSettingsMutation.mutate({
-      emailProvider: provider,
+      calendarProvider: integrationsData.calendarProvider,
+      calendarConnected: true,
+      calendarApiKey: integrationsData.calendarApiKey.trim() || null,
+      calendarClientId: integrationsData.calendarClientId.trim() || null,
+      calendarClientSecret: integrationsData.calendarClientSecret.trim() || null,
+      calendarRefreshToken: integrationsData.calendarRefreshToken.trim() || null,
+    });
+    setShowCalendarCredentials(false);
+    toast({
+      title: "Calendar Connected",
+      description: `${integrationsData.calendarProvider === 'google' ? 'Google' : 'Outlook'} Calendar connected successfully`,
+    });
+  };
+
+  const handleSaveEmailCredentials = () => {
+    const hasApiKey = integrationsData.emailApiKey.trim().length > 0;
+    const hasOAuth = integrationsData.emailClientId.trim().length > 0 && 
+                     integrationsData.emailClientSecret.trim().length > 0;
+    
+    if (!hasApiKey && !hasOAuth) {
+      toast({
+        title: "Missing Credentials",
+        description: "Please provide either an API key or OAuth credentials (Client ID + Secret)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    updateSettingsMutation.mutate({
+      emailProvider: integrationsData.emailProvider,
       emailConnected: true,
+      emailApiKey: integrationsData.emailApiKey.trim() || null,
+      emailClientId: integrationsData.emailClientId.trim() || null,
+      emailClientSecret: integrationsData.emailClientSecret.trim() || null,
+      emailRefreshToken: integrationsData.emailRefreshToken.trim() || null,
       emailNotificationsEnabled: true,
     });
+    setShowEmailCredentials(false);
     toast({
       title: "Email Service Connected",
-      description: `${provider.charAt(0).toUpperCase() + provider.slice(1)} connected successfully (Demo Mode)`,
+      description: `${integrationsData.emailProvider?.charAt(0).toUpperCase()}${integrationsData.emailProvider?.slice(1)} connected successfully`,
     });
   };
 
@@ -223,16 +295,24 @@ export default function SettingsPage() {
       ...integrationsData,
       emailProvider: null,
       emailConnected: false,
+      emailApiKey: "",
+      emailClientId: "",
+      emailClientSecret: "",
+      emailRefreshToken: "",
       emailNotificationsEnabled: false,
     });
     updateSettingsMutation.mutate({
       emailProvider: null,
       emailConnected: false,
+      emailApiKey: null,
+      emailClientId: null,
+      emailClientSecret: null,
+      emailRefreshToken: null,
       emailNotificationsEnabled: false,
     });
     toast({
       title: "Email Service Disconnected",
-      description: "Email integration has been disconnected",
+      description: "Email integration and credentials have been removed",
     });
   };
 
@@ -622,12 +702,6 @@ export default function SettingsPage() {
 
         {/* Integrations */}
         <TabsContent value="integrations" className="space-y-4">
-          <div className="flex items-center gap-2 mb-4">
-            <Badge variant="secondary" data-testid="badge-demo-mode">Demo Mode</Badge>
-            <p className="text-sm text-muted-foreground">
-              Integrations are simulated. To enable real OAuth connections, complete the integration setup flow.
-            </p>
-          </div>
           <Card className="p-6 space-y-6">
             <div>
               <h3 className="text-lg font-semibold mb-4">Calendar Integration</h3>
@@ -645,6 +719,84 @@ export default function SettingsPage() {
                     >
                       Disconnect
                     </Button>
+                  </div>
+                </div>
+              ) : showCalendarCredentials ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    Enter your {integrationsData.calendarProvider === 'google' ? 'Google' : 'Outlook'} Calendar API credentials
+                  </p>
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="calendarApiKey">API Key (optional if using OAuth)</Label>
+                      <Input
+                        id="calendarApiKey"
+                        type="password"
+                        placeholder="Enter your API key"
+                        value={integrationsData.calendarApiKey}
+                        onChange={(e) => setIntegrationsData({ ...integrationsData, calendarApiKey: e.target.value })}
+                        data-testid="input-calendar-api-key"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="calendarClientId">OAuth Client ID (optional if using API key)</Label>
+                      <Input
+                        id="calendarClientId"
+                        type="text"
+                        placeholder="Enter your OAuth Client ID"
+                        value={integrationsData.calendarClientId}
+                        onChange={(e) => setIntegrationsData({ ...integrationsData, calendarClientId: e.target.value })}
+                        data-testid="input-calendar-client-id"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="calendarClientSecret">OAuth Client Secret</Label>
+                      <Input
+                        id="calendarClientSecret"
+                        type="password"
+                        placeholder="Enter your OAuth Client Secret"
+                        value={integrationsData.calendarClientSecret}
+                        onChange={(e) => setIntegrationsData({ ...integrationsData, calendarClientSecret: e.target.value })}
+                        data-testid="input-calendar-client-secret"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="calendarRefreshToken">OAuth Refresh Token (optional)</Label>
+                      <Input
+                        id="calendarRefreshToken"
+                        type="password"
+                        placeholder="Enter your OAuth Refresh Token"
+                        value={integrationsData.calendarRefreshToken}
+                        onChange={(e) => setIntegrationsData({ ...integrationsData, calendarRefreshToken: e.target.value })}
+                        data-testid="input-calendar-refresh-token"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={handleSaveCalendarCredentials}
+                        disabled={updateSettingsMutation.isPending}
+                        data-testid="button-save-calendar-credentials"
+                      >
+                        {updateSettingsMutation.isPending ? "Connecting..." : "Connect"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setShowCalendarCredentials(false);
+                          setIntegrationsData({
+                            ...integrationsData,
+                            calendarProvider: null,
+                            calendarApiKey: "",
+                            calendarClientId: "",
+                            calendarClientSecret: "",
+                            calendarRefreshToken: "",
+                          });
+                        }}
+                        data-testid="button-cancel-calendar"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ) : (
@@ -699,6 +851,93 @@ export default function SettingsPage() {
                       data-testid="switch-email-notifications"
                     />
                     <Label>Enable email notifications for new bookings</Label>
+                  </div>
+                </div>
+              ) : showEmailCredentials ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    Enter your {integrationsData.emailProvider?.charAt(0).toUpperCase()}{integrationsData.emailProvider?.slice(1)} API credentials
+                  </p>
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="emailApiKey">API Key (optional if using OAuth)</Label>
+                      <Input
+                        id="emailApiKey"
+                        type="password"
+                        placeholder="Enter your API key"
+                        value={integrationsData.emailApiKey}
+                        onChange={(e) => setIntegrationsData({ ...integrationsData, emailApiKey: e.target.value })}
+                        data-testid="input-email-api-key"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        {integrationsData.emailProvider === 'sendgrid' && 'Get your API key from SendGrid Dashboard → Settings → API Keys'}
+                        {integrationsData.emailProvider === 'resend' && 'Get your API key from Resend Dashboard → API Keys'}
+                        {(integrationsData.emailProvider === 'gmail' || integrationsData.emailProvider === 'outlook') && 'Or use OAuth credentials below for Gmail/Outlook'}
+                      </p>
+                    </div>
+                    {(integrationsData.emailProvider === 'gmail' || integrationsData.emailProvider === 'outlook') && (
+                      <>
+                        <div className="space-y-2">
+                          <Label htmlFor="emailClientId">OAuth Client ID (optional if using API key)</Label>
+                          <Input
+                            id="emailClientId"
+                            type="text"
+                            placeholder="Enter your OAuth Client ID"
+                            value={integrationsData.emailClientId}
+                            onChange={(e) => setIntegrationsData({ ...integrationsData, emailClientId: e.target.value })}
+                            data-testid="input-email-client-id"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="emailClientSecret">OAuth Client Secret</Label>
+                          <Input
+                            id="emailClientSecret"
+                            type="password"
+                            placeholder="Enter your OAuth Client Secret"
+                            value={integrationsData.emailClientSecret}
+                            onChange={(e) => setIntegrationsData({ ...integrationsData, emailClientSecret: e.target.value })}
+                            data-testid="input-email-client-secret"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="emailRefreshToken">OAuth Refresh Token (optional)</Label>
+                          <Input
+                            id="emailRefreshToken"
+                            type="password"
+                            placeholder="Enter your OAuth Refresh Token"
+                            value={integrationsData.emailRefreshToken}
+                            onChange={(e) => setIntegrationsData({ ...integrationsData, emailRefreshToken: e.target.value })}
+                            data-testid="input-email-refresh-token"
+                          />
+                        </div>
+                      </>
+                    )}
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={handleSaveEmailCredentials}
+                        disabled={updateSettingsMutation.isPending}
+                        data-testid="button-save-email-credentials"
+                      >
+                        {updateSettingsMutation.isPending ? "Connecting..." : "Connect"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setShowEmailCredentials(false);
+                          setIntegrationsData({
+                            ...integrationsData,
+                            emailProvider: null,
+                            emailApiKey: "",
+                            emailClientId: "",
+                            emailClientSecret: "",
+                            emailRefreshToken: "",
+                          });
+                        }}
+                        data-testid="button-cancel-email"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ) : (
