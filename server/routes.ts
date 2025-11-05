@@ -7,6 +7,7 @@ import passport from "passport";
 import { requireAuth, requireAdmin } from "./auth";
 import { generateSlotsForTrainer } from "./slotGenerator";
 import { hashPassword } from "./passwordUtils";
+import { calendarService } from "./calendarService";
 
 const DEFAULT_TRAINER_ID = "default-trainer";
 
@@ -50,7 +51,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/slots", async (req, res) => {
+  app.post("/api/slots", requireAuth, async (req, res) => {
     try {
       const validatedData = insertTimeSlotSchema.parse(req.body);
       const slot = await storage.createTimeSlot(validatedData);
@@ -64,7 +65,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/slots/:id", async (req, res) => {
+  app.delete("/api/slots/:id", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
       const success = await storage.deleteTimeSlot(id);
@@ -79,7 +80,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Generate unified slots for a trainer
-  app.post("/api/slots/generate/:trainerId", async (req: any, res) => {
+  app.post("/api/slots/generate/:trainerId", requireAuth, async (req: any, res) => {
     try {
       const { trainerId } = req.params;
       const { daysAhead = 30 } = req.body;
@@ -202,6 +203,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Only show slots for the default trainer (not all trainers)
       const slots = await storage.getTimeSlots("default-trainer");
+      
+      // Get calendar events to check for conflicts
+      const now = new Date();
+      const futureDate = new Date();
+      futureDate.setMonth(futureDate.getMonth() + 3); // Look 3 months ahead
+      
+      const calendarEvents = await calendarService.getCalendarEvents(
+        DEFAULT_TRAINER_ID,
+        now,
+        futureDate
+      );
+      
       const slotsWithAvailability = await Promise.all(
         slots.map(async (slot) => {
           const bookings = await storage.getBookingsBySlotId(slot.id);
@@ -210,9 +223,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Check if there's a 1-to-1 booking (which takes the entire slot)
           const hasOneToOne = bookings.some(b => b.sessionType === "one-to-one");
           
+          // Check if slot conflicts with calendar events
+          const isBlocked = calendarService.isSlotConflicting(
+            slot.date,
+            slot.startTime,
+            slot.endTime,
+            calendarEvents
+          );
+          
           // Calculate availability for each booking type
-          const availableForOneToOne = bookedCount === 0; // 1-to-1 needs completely empty slot
-          const availableForGroup = !hasOneToOne && bookedCount < slot.maxCapacity; // Group needs no 1-to-1 and space
+          // If calendar shows trainer is busy, slot is not available
+          const availableForOneToOne = !isBlocked && bookedCount === 0; // 1-to-1 needs completely empty slot
+          const availableForGroup = !isBlocked && !hasOneToOne && bookedCount < slot.maxCapacity; // Group needs no 1-to-1 and space
           
           // General availability (for backward compatibility)
           const available = availableForOneToOne || availableForGroup;
@@ -225,6 +247,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             availableForOneToOne,
             availableForGroup,
             remainingSpots,
+            calendarBlocked: isBlocked,
           };
         })
       );
@@ -405,7 +428,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Trainer Settings API
-  app.get("/api/settings", async (_req, res) => {
+  app.get("/api/settings", requireAuth, async (_req, res) => {
     try {
       const settings = await storage.getTrainerSettings(DEFAULT_TRAINER_ID);
       res.json(settings);
@@ -414,7 +437,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/settings", async (req, res) => {
+  app.patch("/api/settings", requireAuth, async (req, res) => {
     try {
       const validatedData = insertTrainerSettingsSchema.partial().parse(req.body);
       const settings = await storage.updateTrainerSettings(DEFAULT_TRAINER_ID, validatedData);
