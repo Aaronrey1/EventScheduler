@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Calendar, Clock, User } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CheckCircle, Calendar, Clock, User, Info } from "lucide-react";
 import { format, parse } from "date-fns";
 
 interface BookingConfirmationProps {
@@ -56,6 +57,13 @@ export default function BookingConfirmation({ booking, onBookAnother }: BookingC
           </div>
         </div>
       </Card>
+
+      <Alert className="bg-primary/10 border-primary" data-testid="alert-meeting-link">
+        <Info className="h-4 w-4 text-primary" />
+        <AlertDescription className="text-sm">
+          Your trainer will reach out to you with the meeting link shortly.
+        </AlertDescription>
+      </Alert>
 
       <div className="space-y-3">
         <Button

@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { useState } from "react";
 
 interface BookingFormProps {
-  onSubmit: (data: { name: string; email: string; company: string }) => void;
+  onSubmit: (data: { name: string; email: string; phone: string; company: string }) => void;
   isSubmitting?: boolean;
 }
 
@@ -13,6 +13,7 @@ export default function BookingForm({ onSubmit, isSubmitting = false }: BookingF
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    phone: "",
     company: "",
   });
 
@@ -47,6 +48,19 @@ export default function BookingForm({ onSubmit, isSubmitting = false }: BookingF
             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             required
             data-testid="input-email"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="phone">Phone Number *</Label>
+          <Input
+            id="phone"
+            type="tel"
+            placeholder="+1 (555) 123-4567"
+            value={formData.phone}
+            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+            required
+            data-testid="input-phone"
           />
         </div>
 

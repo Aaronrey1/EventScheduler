@@ -36,7 +36,7 @@ export default function BookingPage() {
   });
 
   const createBookingMutation = useMutation({
-    mutationFn: async (data: { slotId: string; customerName: string; customerEmail: string; customerCompany?: string; sessionType: string }) => {
+    mutationFn: async (data: { slotId: string; customerName: string; customerEmail: string; customerPhone: string; customerCompany?: string; sessionType: string }) => {
       return await apiRequest("POST", "/api/bookings", data);
     },
     onSuccess: () => {
@@ -69,6 +69,7 @@ export default function BookingPage() {
           if (sessionType === "group") return slot.availableForGroup;
           return slot.available;
         })
+        .sort((a, b) => a.startTime.localeCompare(b.startTime)) // Sort by time ascending
         .map(slot => ({
           id: slot.id,
           startTime: slot.startTime,
@@ -100,7 +101,7 @@ export default function BookingPage() {
     }
   };
 
-  const handleFormSubmit = async (data: { name: string; email: string; company: string }) => {
+  const handleFormSubmit = async (data: { name: string; email: string; phone: string; company: string }) => {
     if (!selectedSlot || !sessionType) return;
 
     try {
@@ -108,6 +109,7 @@ export default function BookingPage() {
         slotId: selectedSlot.id,
         customerName: data.name,
         customerEmail: data.email,
+        customerPhone: data.phone,
         customerCompany: data.company || undefined,
         sessionType,
       });

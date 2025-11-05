@@ -249,7 +249,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             date: slot?.date,
             startTime: slot?.startTime,
             endTime: slot?.endTime,
-            sessionType: slot?.sessionType,
             currentCapacity: allBookingsForSlot.length,
             maxCapacity: slot?.maxCapacity,
           };
