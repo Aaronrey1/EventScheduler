@@ -52,4 +52,28 @@ The system uses a unified slot model where:
 - **Database & ORM**: @neondatabase/serverless, drizzle-orm, drizzle-zod, connect-pg-simple.
 - **Query & Async State**: @tanstack/react-query.
 - **Authentication**: Passport.js, bcrypt, express-session.
-- **Integrations (UI only, API configurable)**: Google Calendar, Outlook, SendGrid, Resend, Gmail.
+
+## Integrations
+
+**Current Status: Demo Mode (November 2025)**
+
+The application has integration UI for calendar and email services, currently operating in **demo mode**:
+
+- **Calendar Integrations**: Google Calendar, Outlook Calendar
+- **Email Integrations**: SendGrid, Resend, Gmail, Outlook Mail
+
+**Demo Mode Behavior:**
+- Connect/disconnect buttons in Settings → Integrations tab save provider choices to the database
+- No actual OAuth flows or API connections are performed
+- UI shows "Demo Mode" badge and explanatory text
+- Toast notifications confirm connection status changes
+- State persists across sessions via PostgreSQL database
+- Email notifications toggle is available when email provider is connected
+
+**Future Implementation:**
+To enable real integrations, replace the demo handlers in `SettingsPage.tsx` with Replit's native connector OAuth flows:
+- `connector:ccfg_google-calendar_DDDBAC03DE404369B74F32E78D` for Google Calendar
+- `connector:ccfg_outlook_01K4BBCKRJKP82N3PYQPZQ6DAK` for Outlook (calendar + email)
+- `connector:ccfg_sendgrid_01K69QKAPBPJ4SWD8GQHGY03D5` for SendGrid
+- `connector:ccfg_resend_01K69QKYK789WN202XSE3QS17V` for Resend
+- `connector:ccfg_google-mail_B959E7249792448ABBA58D46AF` for Gmail
