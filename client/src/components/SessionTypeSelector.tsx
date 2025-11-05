@@ -23,7 +23,7 @@ export default function SessionTypeSelector({ selectedType, onSelect }: SessionT
           <div>
             <h3 className="font-semibold text-lg">1-to-1 Training</h3>
             <p className="text-sm text-muted-foreground mt-1">
-              Personal session with dedicated attention
+              A personalized session tailored specifically for your company
             </p>
           </div>
         </div>
@@ -43,7 +43,7 @@ export default function SessionTypeSelector({ selectedType, onSelect }: SessionT
           <div>
             <h3 className="font-semibold text-lg">Group Training</h3>
             <p className="text-sm text-muted-foreground mt-1">
-              Join others in a collaborative session
+              A shared session where participants from multiple companies join together to learn and exchange insights
             </p>
           </div>
         </div>
