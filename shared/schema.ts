@@ -89,8 +89,15 @@ export const trainerSettings = pgTable("trainer_settings", {
   emailClientSecret: text("email_client_secret"), // OAuth client secret
   emailRefreshToken: text("email_refresh_token"), // OAuth refresh token
   emailNotificationsEnabled: boolean("email_notifications_enabled").default(false),
-  microsoftBookingsUrl: text("microsoft_bookings_url"), // Microsoft Bookings embed URL
-  microsoftBookingsEnabled: boolean("microsoft_bookings_enabled").default(false),
+  microsoftBookingsUrl: text("microsoft_bookings_url"), // Microsoft Bookings embed URL (deprecated - for iframe)
+  microsoftBookingsEnabled: boolean("microsoft_bookings_enabled").default(false), // Deprecated - for iframe
+  // Microsoft Graph API Integration (for fetching slots)
+  microsoftTenantId: text("microsoft_tenant_id"), // Microsoft Entra (Azure AD) Tenant ID
+  microsoftClientId: text("microsoft_client_id"), // App Registration Client ID
+  microsoftClientSecret: text("microsoft_client_secret"), // App Registration Client Secret
+  microsoftBookingsBusinessId: text("microsoft_bookings_business_id"), // Bookings Business ID
+  microsoftBookingsServiceId: text("microsoft_bookings_service_id"), // Service ID for appointments
+  microsoftBookingsIntegrationEnabled: boolean("microsoft_bookings_integration_enabled").default(false),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
