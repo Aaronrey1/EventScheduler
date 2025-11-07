@@ -21,8 +21,8 @@ type SlotWithAvailability = TimeSlot & {
 };
 
 export default function BookingPage() {
-  const { data: settings } = useQuery<TrainerSettings>({
-    queryKey: ["/api/settings"],
+  const { data: settings } = useQuery<Partial<TrainerSettings>>({
+    queryKey: ["/api/public/settings"],
   });
 
   const [step, setStep] = useState<"type" | "date" | "time" | "info" | "confirmed">("type");

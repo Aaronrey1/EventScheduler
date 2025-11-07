@@ -427,6 +427,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public Settings API (for booking page - no auth required)
+  app.get("/api/public/settings", async (_req, res) => {
+    try {
+      const settings = await storage.getTrainerSettings(DEFAULT_TRAINER_ID);
+      if (!settings) {
+        return res.status(404).json({ error: "Settings not found" });
+      }
+      // Return only safe, display-oriented fields (no sensitive credentials)
+      const publicSettings = {
+        brandName: settings.brandName,
+        brandDescription: settings.brandDescription,
+        logoUrl: settings.logoUrl,
+        heroImageUrl: settings.heroImageUrl,
+        welcomeMessage: settings.welcomeMessage,
+        timeZone: settings.timeZone,
+        language: settings.language,
+      };
+      res.json(publicSettings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch settings" });
+    }
+  });
+
   // Trainer Settings API
   app.get("/api/settings", requireAuth, async (_req, res) => {
     try {
