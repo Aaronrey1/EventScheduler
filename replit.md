@@ -124,22 +124,6 @@ The application supports real API key and OAuth credential management for calend
 - API key authentication is simpler but may have limitations (e.g., requires public calendars)
 - OAuth provides full access with proper scopes
 
-**Microsoft Bookings Integration (November 2025):**
-- Dual booking system support: custom booking flow + Microsoft Bookings
-- Configuration in Settings → Integrations:
-  - Input field for Microsoft Bookings page URL
-  - Toggle to enable/disable Microsoft Bookings
-  - URL validation before enabling
-- Customer booking flow when enabled:
-  - Landing page shows two options: "Our System" or "Microsoft Bookings"
-  - Selecting "Our System" launches standard booking flow
-  - Selecting "Microsoft Bookings" embeds iframe with trainer's booking page
-  - Back button allows switching between methods
-- When disabled:
-  - Customers see standard booking flow directly
-  - Microsoft Bookings option hidden
-- Database fields: `microsoftBookingsUrl` (TEXT), `microsoftBookingsEnabled` (BOOLEAN)
-
 **Future Enhancement:**
 For automatic OAuth flows without manual credential entry, Replit's native connectors can be integrated:
 - `connector:ccfg_google-calendar_DDDBAC03DE404369B74F32E78D` for Google Calendar
