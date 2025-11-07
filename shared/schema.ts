@@ -89,6 +89,8 @@ export const trainerSettings = pgTable("trainer_settings", {
   emailClientSecret: text("email_client_secret"), // OAuth client secret
   emailRefreshToken: text("email_refresh_token"), // OAuth refresh token
   emailNotificationsEnabled: boolean("email_notifications_enabled").default(false),
+  microsoftBookingsUrl: text("microsoft_bookings_url"), // Microsoft Bookings embed URL
+  microsoftBookingsEnabled: boolean("microsoft_bookings_enabled").default(false),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 

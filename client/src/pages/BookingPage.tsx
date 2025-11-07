@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import SessionTypeSelector from "@/components/SessionTypeSelector";
@@ -21,7 +21,12 @@ type SlotWithAvailability = TimeSlot & {
 };
 
 export default function BookingPage() {
-  const [step, setStep] = useState<"type" | "date" | "time" | "info" | "confirmed">("type");
+  const { data: settings } = useQuery<TrainerSettings>({
+    queryKey: ["/api/settings"],
+  });
+
+  const [bookingMethod, setBookingMethod] = useState<"custom" | "microsoft" | null>(null);
+  const [step, setStep] = useState<"method" | "type" | "date" | "time" | "info" | "confirmed">("type");
   const [sessionType, setSessionType] = useState<"one-to-one" | "group" | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<SlotWithAvailability | null>(null);
@@ -31,9 +36,12 @@ export default function BookingPage() {
     queryKey: ["/api/slots/availability"],
   });
 
-  const { data: settings } = useQuery<TrainerSettings>({
-    queryKey: ["/api/settings"],
-  });
+  // Update step when settings load - if Microsoft Bookings is enabled and user hasn't chosen a method yet
+  useEffect(() => {
+    if (settings && settings.microsoftBookingsEnabled && !bookingMethod && step === "type") {
+      setStep("method");
+    }
+  }, [settings, bookingMethod, step]);
 
   const createBookingMutation = useMutation({
     mutationFn: async (data: { slotId: string; customerName: string; customerEmail: string; customerPhone: string; customerCompany?: string; sessionType: string }) => {
@@ -130,11 +138,21 @@ export default function BookingPage() {
   };
 
   const resetBooking = () => {
-    setStep("type");
+    setStep(settings?.microsoftBookingsEnabled ? "method" : "type");
+    setBookingMethod(null);
     setSessionType(null);
     setSelectedDate(null);
     setSelectedSlot(null);
     setBookingData(null);
+  };
+
+  const handleMethodSelect = (method: "custom" | "microsoft") => {
+    setBookingMethod(method);
+    if (method === "custom") {
+      setStep("type");
+    } else {
+      setStep("method"); // Stay on method step but show iframe
+    }
   };
 
   const brandName = settings?.brandName || "TrainBook";
@@ -157,7 +175,7 @@ export default function BookingPage() {
       </header>
 
       {/* Hero Section */}
-      {(heroImageUrl || brandDescription) && step === "type" && (
+      {(heroImageUrl || brandDescription) && (step === "type" || step === "method") && (
         <div className="relative bg-muted">
           {heroImageUrl && (
             <div className="absolute inset-0 overflow-hidden">
@@ -185,11 +203,76 @@ export default function BookingPage() {
             <div className="text-center">
               <h2 className="text-3xl font-semibold mb-2">Book Your Training Session</h2>
               <p className="text-muted-foreground">
-                Choose your preferred session type, date, and time
+                {step === "method" 
+                  ? "Choose your booking method" 
+                  : "Choose your preferred session type, date, and time"}
               </p>
             </div>
 
-            {step === "type" && (
+            {step === "method" && settings?.microsoftBookingsEnabled && !bookingMethod && (
+              <div>
+                <h3 className="text-lg font-medium mb-4">Choose Booking Method</h3>
+                <div className="grid gap-4">
+                  <Card 
+                    className="p-6 cursor-pointer hover-elevate active-elevate-2 border-2 transition-colors"
+                    onClick={() => handleMethodSelect("custom")}
+                    data-testid="button-booking-custom"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-lg mb-2">Book Through Our System</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Use our booking interface to select a session type, date, and time
+                        </p>
+                      </div>
+                    </div>
+                  </Card>
+                  <Card 
+                    className="p-6 cursor-pointer hover-elevate active-elevate-2 border-2 transition-colors"
+                    onClick={() => handleMethodSelect("microsoft")}
+                    data-testid="button-booking-microsoft"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-lg mb-2">Book Through Microsoft Bookings</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Use Microsoft Bookings for scheduling and calendar integration
+                        </p>
+                      </div>
+                    </div>
+                  </Card>
+                </div>
+              </div>
+            )}
+
+            {bookingMethod === "microsoft" && settings?.microsoftBookingsUrl && (
+              <div>
+                <Card className="p-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <Button
+                      variant="ghost"
+                      onClick={() => setBookingMethod(null)}
+                      data-testid="button-back-to-method"
+                    >
+                      ← Back
+                    </Button>
+                    <h3 className="text-lg font-medium flex-1">Microsoft Bookings</h3>
+                  </div>
+                  <div className="rounded-lg border overflow-hidden" style={{ height: "600px" }}>
+                    <iframe
+                      src={settings.microsoftBookingsUrl}
+                      width="100%"
+                      height="100%"
+                      frameBorder="0"
+                      style={{ border: "none" }}
+                      title="Microsoft Bookings"
+                    />
+                  </div>
+                </Card>
+              </div>
+            )}
+
+            {((bookingMethod === "custom" || !settings?.microsoftBookingsEnabled) && step === "type") && (
               <div>
                 <h3 className="text-lg font-medium mb-4">Select Session Type</h3>
                 <SessionTypeSelector

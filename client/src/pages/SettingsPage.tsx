@@ -91,6 +91,8 @@ export default function SettingsPage() {
     emailClientSecret: "",
     emailRefreshToken: "",
     emailNotificationsEnabled: false,
+    microsoftBookingsUrl: "",
+    microsoftBookingsEnabled: false,
   });
 
   const [showCalendarCredentials, setShowCalendarCredentials] = useState(false);
@@ -147,6 +149,8 @@ export default function SettingsPage() {
         emailClientSecret: settings.emailClientSecret || "",
         emailRefreshToken: settings.emailRefreshToken || "",
         emailNotificationsEnabled: settings.emailNotificationsEnabled || false,
+        microsoftBookingsUrl: settings.microsoftBookingsUrl || "",
+        microsoftBookingsEnabled: settings.microsoftBookingsEnabled || false,
       });
       setBrandingData({
         brandName: settings.brandName || "TrainBook",
@@ -975,6 +979,96 @@ export default function SettingsPage() {
                       Connect Outlook
                     </Button>
                   </div>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Microsoft Bookings</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Embed your Microsoft Bookings page as an alternative booking option
+              </p>
+              {integrationsData.microsoftBookingsEnabled ? (
+                <div className="space-y-4">
+                  <div className="p-4 border rounded-lg">
+                    <div className="flex items-center justify-between mb-3">
+                      <div>
+                        <p className="font-medium">Microsoft Bookings Connected</p>
+                        <p className="text-sm text-muted-foreground">Customers can book through Microsoft Bookings</p>
+                      </div>
+                      <Switch
+                        checked={integrationsData.microsoftBookingsEnabled}
+                        onCheckedChange={(checked) => {
+                          setIntegrationsData({ ...integrationsData, microsoftBookingsEnabled: checked });
+                          updateSettingsMutation.mutate({ microsoftBookingsEnabled: checked });
+                        }}
+                        data-testid="switch-microsoft-bookings"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="microsoftBookingsUrl">Booking Page URL</Label>
+                      <Input
+                        id="microsoftBookingsUrl"
+                        type="url"
+                        placeholder="https://outlook.office365.com/book/..."
+                        value={integrationsData.microsoftBookingsUrl}
+                        onChange={(e) => setIntegrationsData({ ...integrationsData, microsoftBookingsUrl: e.target.value })}
+                        data-testid="input-microsoft-bookings-url"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Get this URL from your Microsoft Bookings page settings
+                      </p>
+                    </div>
+                    <Button
+                      onClick={() => {
+                        updateSettingsMutation.mutate({
+                          microsoftBookingsUrl: integrationsData.microsoftBookingsUrl,
+                        });
+                      }}
+                      disabled={updateSettingsMutation.isPending}
+                      className="mt-3"
+                      data-testid="button-save-microsoft-bookings"
+                    >
+                      {updateSettingsMutation.isPending ? "Saving..." : "Save URL"}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="microsoftBookingsUrl">Microsoft Bookings Page URL</Label>
+                    <Input
+                      id="microsoftBookingsUrl"
+                      type="url"
+                      placeholder="https://outlook.office365.com/book/..."
+                      value={integrationsData.microsoftBookingsUrl}
+                      onChange={(e) => setIntegrationsData({ ...integrationsData, microsoftBookingsUrl: e.target.value })}
+                      data-testid="input-microsoft-bookings-url"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Find your booking page URL in Microsoft Bookings → Settings → Booking page
+                    </p>
+                  </div>
+                  <Button
+                    onClick={() => {
+                      if (!integrationsData.microsoftBookingsUrl.trim()) {
+                        toast({
+                          title: "URL Required",
+                          description: "Please enter your Microsoft Bookings URL",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      updateSettingsMutation.mutate({
+                        microsoftBookingsUrl: integrationsData.microsoftBookingsUrl,
+                        microsoftBookingsEnabled: true,
+                      });
+                    }}
+                    disabled={updateSettingsMutation.isPending}
+                    data-testid="button-enable-microsoft-bookings"
+                  >
+                    {updateSettingsMutation.isPending ? "Enabling..." : "Enable Microsoft Bookings"}
+                  </Button>
                 </div>
               )}
             </div>
