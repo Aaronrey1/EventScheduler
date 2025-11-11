@@ -1,7 +1,7 @@
 # Training Booking Platform
 
 ## Overview
-This platform is a full-stack web application designed for managing and booking customer training sessions. It allows trainers to set their availability for both 1-to-1 and group sessions, and customers to book these sessions with real-time capacity tracking. The project aims to provide an intuitive booking experience, similar to modern platforms like Calendly, with a React frontend and an Express.js backend. Its core capabilities include availability management, customer booking workflows, and a trainer dashboard for managing sessions and settings.
+This platform is a full-stack web application designed for managing and booking customer training sessions. It allows trainers to set their availability for both 1-to-1 and group sessions, and customers to book these sessions with real-time capacity tracking and training topic selection. The project aims to provide an intuitive booking experience, similar to modern platforms like Calendly, with a React frontend and an Express.js backend. Its core capabilities include availability management, customer booking workflows with training topic categorization, and a trainer dashboard for managing sessions and settings.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
@@ -46,8 +46,27 @@ The application uses a PostgreSQL database, accessed via Neon's serverless drive
 **Data Models include:**
 - **Users**: For trainer authentication (username, password, role).
 - **Time Slots**: Stores unified session details (date, time, capacity) - no session type stored on slots.
-- **Bookings**: Records customer reservations (customer info, slot link, sessionType, status).
+- **Bookings**: Records customer reservations (customer info, slot link, sessionType, trainingTopic, status).
 - **Trainer Settings**: Configurable trainer preferences (profile, availability, booking rules, event defaults, display).
+
+**Training Topic Selection (November 2025):**
+The booking flow includes a training topic selection step with two categories:
+- **Complete Product Training**: Comprehensive training covering entire Azuga products
+  - Azuga UI (Portal for admin and fleet manager)
+  - Azuga Dashcam (Portal for admin and fleet manager)
+  - Azuga AFM (Azuga Fleet Mobile app)
+  - Azuga ELD
+  - Azuga Routes
+- **Module-based Training**: Focused training on specific Azuga UI modules
+  - Azuga UI - Maintenance
+  - Azuga UI - Live maps
+  - Azuga UI - Reports
+  - Azuga UI - Rewards
+  - Azuga UI - Geofences
+  - Azuga UI - Alerts
+  - Azuga UI - Account setup
+- Booking flow: Session Type → Training Topic → Date → Time → Customer Info → Confirmation
+- Training topic is stored with each booking and displayed in dashboard and notifications
 
 **Unified Slot Architecture (November 2025):**
 The system uses a unified slot model where:
