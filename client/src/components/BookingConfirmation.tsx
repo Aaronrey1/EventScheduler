@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CheckCircle, Calendar, Clock, User, Info } from "lucide-react";
+import { CheckCircle, Calendar, Clock, User, Info, BookOpen } from "lucide-react";
 import { format, parse } from "date-fns";
 
 interface BookingConfirmationProps {
@@ -10,6 +10,7 @@ interface BookingConfirmationProps {
     startTime: string;
     endTime: string;
     sessionType: "one-to-one" | "group";
+    trainingTopic: string;
     customerName: string;
     customerEmail: string;
   };
@@ -54,6 +55,14 @@ export default function BookingConfirmation({ booking, onBookAnother }: BookingC
           <div>
             <p className="text-sm text-muted-foreground">Session Type</p>
             <p className="font-medium capitalize">{booking.sessionType.replace("-", " ")}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <BookOpen className="h-5 w-5 text-muted-foreground" />
+          <div>
+            <p className="text-sm text-muted-foreground">Training Topic</p>
+            <p className="font-medium">{booking.trainingTopic}</p>
           </div>
         </div>
       </Card>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import SessionTypeSelector from "@/components/SessionTypeSelector";
+import TrainingTopicSelector from "@/components/TrainingTopicSelector";
 import CalendarView from "@/components/CalendarView";
 import TimeSlotPicker from "@/components/TimeSlotPicker";
 import BookingForm from "@/components/BookingForm";
@@ -25,8 +26,9 @@ export default function BookingPage() {
     queryKey: ["/api/public/settings"],
   });
 
-  const [step, setStep] = useState<"type" | "date" | "time" | "info" | "confirmed">("type");
+  const [step, setStep] = useState<"type" | "topic" | "date" | "time" | "info" | "confirmed">("type");
   const [sessionType, setSessionType] = useState<"one-to-one" | "group" | null>(null);
+  const [trainingTopic, setTrainingTopic] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<SlotWithAvailability | null>(null);
   const [bookingData, setBookingData] = useState<any>(null);
@@ -36,7 +38,7 @@ export default function BookingPage() {
   });
 
   const createBookingMutation = useMutation({
-    mutationFn: async (data: { slotId: string; customerName: string; customerEmail: string; customerPhone: string; customerCompany?: string; sessionType: string }) => {
+    mutationFn: async (data: { slotId: string; customerName: string; customerEmail: string; customerPhone: string; customerCompany?: string; sessionType: string; trainingTopic: string }) => {
       return await apiRequest("POST", "/api/bookings", data);
     },
     onSuccess: () => {
@@ -82,6 +84,14 @@ export default function BookingPage() {
 
   const handleSessionTypeSelect = (type: "one-to-one" | "group") => {
     setSessionType(type);
+    setTrainingTopic(null);
+    setSelectedDate(null);
+    setSelectedSlot(null);
+    setStep("topic");
+  };
+
+  const handleTopicSelect = (topic: string) => {
+    setTrainingTopic(topic);
     setSelectedDate(null);
     setSelectedSlot(null);
     setStep("date");
@@ -102,7 +112,7 @@ export default function BookingPage() {
   };
 
   const handleFormSubmit = async (data: { name: string; email: string; phone: string; company: string }) => {
-    if (!selectedSlot || !sessionType) return;
+    if (!selectedSlot || !sessionType || !trainingTopic) return;
 
     try {
       await createBookingMutation.mutateAsync({
@@ -112,6 +122,7 @@ export default function BookingPage() {
         customerPhone: data.phone,
         customerCompany: data.company || undefined,
         sessionType,
+        trainingTopic,
       });
 
       setBookingData({
@@ -121,6 +132,7 @@ export default function BookingPage() {
         startTime: selectedSlot.startTime,
         endTime: selectedSlot.endTime,
         sessionType,
+        trainingTopic,
       });
       setStep("confirmed");
     } catch (error: any) {
@@ -132,6 +144,7 @@ export default function BookingPage() {
   const resetBooking = () => {
     setStep("type");
     setSessionType(null);
+    setTrainingTopic(null);
     setSelectedDate(null);
     setSelectedSlot(null);
     setBookingData(null);
@@ -199,13 +212,32 @@ export default function BookingPage() {
               </div>
             )}
 
-            {step === "date" && (
+            {step === "topic" && (
               <Card className="p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <Button
                     variant="ghost"
                     onClick={() => setStep("type")}
                     data-testid="button-back-to-type"
+                  >
+                    ← Back
+                  </Button>
+                  <h3 className="text-lg font-medium flex-1">Select Training Topic</h3>
+                </div>
+                <TrainingTopicSelector
+                  selectedTopic={trainingTopic}
+                  onSelect={handleTopicSelect}
+                />
+              </Card>
+            )}
+
+            {step === "date" && (
+              <Card className="p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <Button
+                    variant="ghost"
+                    onClick={() => setStep("topic")}
+                    data-testid="button-back-to-topic"
                   >
                     ← Back
                   </Button>

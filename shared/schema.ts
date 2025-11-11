@@ -41,6 +41,7 @@ export const bookings = pgTable("bookings", {
   customerPhone: text("customer_phone").notNull(),
   customerCompany: text("customer_company"),
   sessionType: text("session_type").notNull(), // "one-to-one" or "group"
+  trainingTopic: text("training_topic").notNull(), // Selected training topic
   status: text("status").notNull().default("confirmed"), // "confirmed", "cancelled"
   createdAt: timestamp("created_at").defaultNow(),
 });

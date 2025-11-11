@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Clock, User, Users, Mail, Building2, X, Phone } from "lucide-react";
+import { Calendar, Clock, User, Users, Mail, Building2, X, Phone, BookOpen } from "lucide-react";
 import { format, parse } from "date-fns";
 
 interface BookingCardProps {
@@ -11,6 +11,7 @@ interface BookingCardProps {
     startTime: string;
     endTime: string;
     sessionType: "one-to-one" | "group";
+    trainingTopic: string;
     customerName: string;
     customerEmail: string;
     customerPhone: string;
@@ -57,6 +58,11 @@ export default function BookingCard({ booking, onCancel }: BookingCardProps) {
               <div className="flex items-center gap-2 text-sm">
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 <span>{booking.startTime} - {booking.endTime}</span>
+              </div>
+              
+              <div className="flex items-center gap-2 text-sm">
+                <BookOpen className="h-4 w-4 text-muted-foreground" />
+                <span className="font-medium text-primary">{booking.trainingTopic}</span>
               </div>
             </div>
           </div>
