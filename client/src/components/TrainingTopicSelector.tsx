@@ -31,63 +31,61 @@ export default function TrainingTopicSelector({
 }: TrainingTopicSelectorProps) {
   return (
     <div className="space-y-6">
-      <div>
-        <h4 className="text-base font-semibold mb-3">Complete Product Training</h4>
-        <p className="text-sm text-muted-foreground mb-4">
-          Comprehensive training covering the entire product
-        </p>
-        <div className="grid gap-3">
-          {COMPLETE_PRODUCT_TOPICS.map((topic) => (
-            <Card
-              key={topic}
-              className={`p-4 cursor-pointer transition-all hover-elevate active-elevate-2 ${
-                selectedTopic === topic
-                  ? "border-primary bg-primary/5"
-                  : "border-border"
-              }`}
-              onClick={() => onSelect(topic)}
-              data-testid={`topic-${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">{topic}</p>
+      <div className="grid md:grid-cols-2 gap-6">
+        <div>
+          <h4 className="text-base font-semibold mb-2">Complete Product Training</h4>
+          <p className="text-sm text-muted-foreground mb-4">
+            Comprehensive training covering the entire product
+          </p>
+          <div className="grid gap-2">
+            {COMPLETE_PRODUCT_TOPICS.map((topic) => (
+              <Card
+                key={topic}
+                className={`p-3 cursor-pointer transition-all hover-elevate active-elevate-2 ${
+                  selectedTopic === topic
+                    ? "border-primary bg-primary/5"
+                    : "border-border"
+                }`}
+                onClick={() => onSelect(topic)}
+                data-testid={`topic-${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-medium text-sm">{topic}</p>
+                  {selectedTopic === topic && (
+                    <Check className="h-4 w-4 text-primary flex-shrink-0" data-testid="icon-selected" />
+                  )}
                 </div>
-                {selectedTopic === topic && (
-                  <Check className="h-5 w-5 text-primary" data-testid="icon-selected" />
-                )}
-              </div>
-            </Card>
-          ))}
+              </Card>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div>
-        <h4 className="text-base font-semibold mb-3">Module-based Training</h4>
-        <p className="text-sm text-muted-foreground mb-4">
-          Focused training on specific Azuga UI modules
-        </p>
-        <div className="grid gap-3">
-          {MODULE_BASED_TOPICS.map((topic) => (
-            <Card
-              key={topic}
-              className={`p-4 cursor-pointer transition-all hover-elevate active-elevate-2 ${
-                selectedTopic === topic
-                  ? "border-primary bg-primary/5"
-                  : "border-border"
-              }`}
-              onClick={() => onSelect(topic)}
-              data-testid={`topic-${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">{topic}</p>
+        <div>
+          <h4 className="text-base font-semibold mb-2">Module-based Training</h4>
+          <p className="text-sm text-muted-foreground mb-4">
+            Focused training on specific Azuga UI modules
+          </p>
+          <div className="grid gap-2">
+            {MODULE_BASED_TOPICS.map((topic) => (
+              <Card
+                key={topic}
+                className={`p-3 cursor-pointer transition-all hover-elevate active-elevate-2 ${
+                  selectedTopic === topic
+                    ? "border-primary bg-primary/5"
+                    : "border-border"
+                }`}
+                onClick={() => onSelect(topic)}
+                data-testid={`topic-${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-medium text-sm">{topic}</p>
+                  {selectedTopic === topic && (
+                    <Check className="h-4 w-4 text-primary flex-shrink-0" data-testid="icon-selected" />
+                  )}
                 </div>
-                {selectedTopic === topic && (
-                  <Check className="h-5 w-5 text-primary" data-testid="icon-selected" />
-                )}
-              </div>
-            </Card>
-          ))}
+              </Card>
+            ))}
+          </div>
         </div>
       </div>
 
