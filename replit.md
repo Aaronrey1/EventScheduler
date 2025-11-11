@@ -115,6 +115,37 @@ The system uses a unified slot model where:
 - **Query & Async State**: @tanstack/react-query.
 - **Authentication**: Passport.js, bcrypt, express-session.
 
+## Dialer Integration (November 2025)
+
+The platform provides API endpoints for integration with external Twilio-based automatic dialer systems for automated reminder calls.
+
+**API Endpoints:**
+- `GET /api/dialer/bookings` - Fetch all upcoming confirmed bookings with full customer details
+- `GET /api/dialer/upcoming-reminders` - Fetch bookings needing reminders (1-2 hours before session)
+- `PATCH /api/dialer/confirmation` - Receive confirmation status from IVR (confirmed/postpone/cancel)
+
+**Authentication:**
+- All dialer endpoints require API key authentication via `X-API-Key` header
+- API key stored in `DIALER_API_KEY` environment variable
+- Unauthorized requests receive 401 responses
+
+**Timezone Handling:**
+- Slot times stored in Pacific Time (America/Los_Angeles)
+- API automatically detects DST (PDT vs PST) and converts to UTC
+- `slotDateTime` returned in ISO 8601 format with proper UTC offset
+- Reminder window (1-2 hours) calculated correctly across timezone boundaries
+
+**Use Case:**
+1. Dialer polls `/api/dialer/upcoming-reminders` every 15-30 minutes
+2. For each booking, dialer initiates Twilio IVR call to customer
+3. Customer responds via phone keypad (1=confirm, 2=postpone, etc.)
+4. Dialer sends confirmation back via `/api/dialer/confirmation` endpoint
+5. Platform tracks customer responses for trainer visibility
+
+**Documentation:**
+- Full API documentation: `DIALER_API_INTEGRATION.md`
+- Unpublished project integration guide: `UNPUBLISHED_DIALER_INTEGRATION.md`
+
 ## Integrations
 
 **Current Status: Real Credential Management (November 2025)**

@@ -475,6 +475,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dialer Integration API
+  // Helper function to parse slot date/time in Pacific Time timezone
+  const parseSlotDateTimeInPacific = (date: string, startTime: string): Date => {
+    // Slots are stored as YYYY-MM-DD and HH:MM in Pacific Time
+    // Parse the date/time as if it's in America/Los_Angeles timezone
+    // and return as a proper UTC Date object
+    
+    const [year, month, day] = date.split('-').map(Number);
+    const [hours, minutes] = startTime.split(':').map(Number);
+    
+    // Create a localized datetime string
+    const localDateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00`;
+    
+    // Parse this as a Pacific Time datetime
+    // We'll create the date and check if it's in PDT or PST using toLocaleString
+    const testDate = new Date(`${localDateStr}-08:00`); // Start with PST assumption
+    const tzName = testDate.toLocaleString('en-US', { 
+      timeZone: 'America/Los_Angeles', 
+      timeZoneName: 'short' 
+    });
+    
+    // Determine actual offset: PDT = UTC-7, PST = UTC-8
+    const offset = tzName.includes('PDT') ? '-07:00' : '-08:00';
+    
+    // Create the final datetime with correct offset
+    return new Date(`${localDateStr}${offset}`);
+  };
+  
   // Middleware to authenticate dialer requests using API key
   const requireDialerAuth = (req: any, res: any, next: any) => {
     const apiKey = req.headers['x-api-key'];
@@ -511,10 +538,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           if (!slot) return null;
           
-          // Parse slot date and time to create a full datetime
-          const [year, month, day] = slot.date.split('-').map(Number);
-          const [hours, minutes] = slot.startTime.split(':').map(Number);
-          const slotDateTime = new Date(year, month - 1, day, hours, minutes);
+          // Parse slot date and time in Pacific Time timezone
+          const slotDateTime = parseSlotDateTimeInPacific(slot.date, slot.startTime);
           
           // Only include upcoming bookings
           if (slotDateTime <= now) return null;
@@ -568,10 +593,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           if (!slot) return null;
           
-          // Parse slot date and time to create a full datetime
-          const [year, month, day] = slot.date.split('-').map(Number);
-          const [hours, minutes] = slot.startTime.split(':').map(Number);
-          const slotDateTime = new Date(year, month - 1, day, hours, minutes);
+          // Parse slot date and time in Pacific Time timezone
+          const slotDateTime = parseSlotDateTimeInPacific(slot.date, slot.startTime);
           
           // Check if booking is within the reminder window (1-2 hours from now)
           if (slotDateTime <= oneHourFromNow || slotDateTime > twoHoursFromNow) {
