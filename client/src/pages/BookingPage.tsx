@@ -21,6 +21,32 @@ type SlotWithAvailability = TimeSlot & {
   remainingSpots: number;
 };
 
+// Module-based training topics (30 minutes)
+const MODULE_BASED_TOPICS = [
+  "Azuga UI - Account setup",
+  "Azuga UI - Maintenance",
+  "Azuga UI - Live maps",
+  "Azuga UI - Reports",
+  "Azuga UI - Rewards",
+  "Azuga UI - Geofences",
+  "Azuga UI - Alerts",
+];
+
+// Helper function to calculate slot duration in minutes
+const getSlotDuration = (startTime: string, endTime: string): number => {
+  const [startHour, startMin] = startTime.split(':').map(Number);
+  const [endHour, endMin] = endTime.split(':').map(Number);
+  const startMinutes = startHour * 60 + startMin;
+  const endMinutes = endHour * 60 + endMin;
+  return endMinutes - startMinutes;
+};
+
+// Helper function to get required duration based on training topic
+const getRequiredDuration = (topic: string | null): number => {
+  if (!topic) return 60; // Default to 60 minutes
+  return MODULE_BASED_TOPICS.includes(topic) ? 30 : 60;
+};
+
 export default function BookingPage() {
   const { data: settings } = useQuery<Partial<TrainerSettings>>({
     queryKey: ["/api/public/settings"],
@@ -48,15 +74,26 @@ export default function BookingPage() {
     },
   });
 
-  // Filter slots based on selected session type
+  // Determine required duration based on training topic (for 1-to-1 sessions)
+  const requiredDuration = sessionType === "one-to-one" ? getRequiredDuration(trainingTopic) : 60;
+
+  // Filter slots based on selected session type and duration
   const availableDates = Array.from(
     new Set(
       slotsWithAvailability
         .filter(slot => {
           // Filter by session type availability
-          if (sessionType === "one-to-one") return slot.availableForOneToOne;
-          if (sessionType === "group") return slot.availableForGroup;
-          return slot.available;
+          const typeMatch = sessionType === "one-to-one" ? slot.availableForOneToOne : 
+                           sessionType === "group" ? slot.availableForGroup : 
+                           slot.available;
+          
+          // Filter by duration (only for 1-to-1 with selected topic)
+          const slotDuration = getSlotDuration(slot.startTime, slot.endTime);
+          const durationMatch = sessionType === "one-to-one" && trainingTopic
+            ? slotDuration === requiredDuration
+            : true; // For group sessions or before topic selection, show all
+          
+          return typeMatch && durationMatch;
         })
         .map(slot => slot.date)
     )
@@ -67,9 +104,17 @@ export default function BookingPage() {
         .filter(slot => slot.date === format(selectedDate, "yyyy-MM-dd"))
         .filter(slot => {
           // Filter by session type availability
-          if (sessionType === "one-to-one") return slot.availableForOneToOne;
-          if (sessionType === "group") return slot.availableForGroup;
-          return slot.available;
+          const typeMatch = sessionType === "one-to-one" ? slot.availableForOneToOne : 
+                           sessionType === "group" ? slot.availableForGroup : 
+                           slot.available;
+          
+          // Filter by duration (only for 1-to-1 with selected topic)
+          const slotDuration = getSlotDuration(slot.startTime, slot.endTime);
+          const durationMatch = sessionType === "one-to-one" && trainingTopic
+            ? slotDuration === requiredDuration
+            : true; // For group sessions or before topic selection, show all
+          
+          return typeMatch && durationMatch;
         })
         .sort((a, b) => a.startTime.localeCompare(b.startTime)) // Sort by time ascending
         .map(slot => ({

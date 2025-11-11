@@ -53,20 +53,26 @@ The application uses a PostgreSQL database, accessed via Neon's serverless drive
 Training topic selection is available **ONLY for 1-to-1 sessions**. Group sessions skip this step entirely.
 
 **Training Topics (1-to-1 Only):**
-- **Complete Product Training**: Comprehensive training covering entire Azuga products
+- **Complete Product Training** (60-minute sessions): Comprehensive training covering entire Azuga products
   - Azuga UI (Portal for admin and fleet manager)
   - Azuga Dashcam (Portal for admin and fleet manager)
   - Azuga AFM (Azuga Fleet Mobile app)
   - Azuga ELD
   - Azuga Routes
-- **Module-based Training**: Focused training on specific Azuga UI modules
+- **Module-based Training** (30-minute sessions): Focused training on specific Azuga UI modules
+  - Azuga UI - Account setup
   - Azuga UI - Maintenance
   - Azuga UI - Live maps
   - Azuga UI - Reports
   - Azuga UI - Rewards
   - Azuga UI - Geofences
   - Azuga UI - Alerts
-  - Azuga UI - Account setup
+
+**Session Durations:**
+- Complete Product Training: 60 minutes
+- Module-based Training: 30 minutes
+- Group sessions: 60 minutes (default)
+- Frontend filters available time slots based on selected topic's required duration
 
 **Booking Flows:**
 - **1-to-1**: Session Type → Training Topic → Date → Time → Customer Info → Confirmation
@@ -77,6 +83,7 @@ Training topic selection is available **ONLY for 1-to-1 sessions**. Group sessio
 - 1-to-1 bookings: trainingTopic contains the selected topic
 - Group bookings: trainingTopic is NULL
 - Training topic is displayed in dashboard cards and notifications only when present
+- Slot duration filtering ensures module-based topics only show 30-min slots, complete product topics only show 60-min slots
 
 **Unified Slot Architecture (November 2025):**
 The system uses a unified slot model where:

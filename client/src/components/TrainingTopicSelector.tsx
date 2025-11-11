@@ -16,6 +16,7 @@ interface TopicConfig {
   borderColor: string;
   textColor: string;
   iconBg: string;
+  durationMinutes: number;
 }
 
 const COMPLETE_PRODUCT_TOPICS: TopicConfig[] = [
@@ -26,7 +27,8 @@ const COMPLETE_PRODUCT_TOPICS: TopicConfig[] = [
     bgColor: "bg-blue-50 dark:bg-blue-950/30",
     borderColor: "border-blue-400 dark:border-blue-500",
     textColor: "text-blue-700 dark:text-blue-300",
-    iconBg: "bg-blue-100 dark:bg-blue-900/50"
+    iconBg: "bg-blue-100 dark:bg-blue-900/50",
+    durationMinutes: 60
   },
   {
     name: "Azuga Dashcam (Portal for admin and fleet manager)",
@@ -35,7 +37,8 @@ const COMPLETE_PRODUCT_TOPICS: TopicConfig[] = [
     bgColor: "bg-cyan-50 dark:bg-cyan-950/30",
     borderColor: "border-cyan-400 dark:border-cyan-500",
     textColor: "text-cyan-700 dark:text-cyan-300",
-    iconBg: "bg-cyan-100 dark:bg-cyan-900/50"
+    iconBg: "bg-cyan-100 dark:bg-cyan-900/50",
+    durationMinutes: 60
   },
   {
     name: "Azuga AFM (Azuga Fleet Mobile app)",
@@ -44,7 +47,8 @@ const COMPLETE_PRODUCT_TOPICS: TopicConfig[] = [
     bgColor: "bg-indigo-50 dark:bg-indigo-950/30",
     borderColor: "border-indigo-400 dark:border-indigo-500",
     textColor: "text-indigo-700 dark:text-indigo-300",
-    iconBg: "bg-indigo-100 dark:bg-indigo-900/50"
+    iconBg: "bg-indigo-100 dark:bg-indigo-900/50",
+    durationMinutes: 60
   },
   {
     name: "Azuga ELD",
@@ -53,7 +57,8 @@ const COMPLETE_PRODUCT_TOPICS: TopicConfig[] = [
     bgColor: "bg-violet-50 dark:bg-violet-950/30",
     borderColor: "border-violet-400 dark:border-violet-500",
     textColor: "text-violet-700 dark:text-violet-300",
-    iconBg: "bg-violet-100 dark:bg-violet-900/50"
+    iconBg: "bg-violet-100 dark:bg-violet-900/50",
+    durationMinutes: 60
   },
   {
     name: "Azuga Routes",
@@ -62,7 +67,8 @@ const COMPLETE_PRODUCT_TOPICS: TopicConfig[] = [
     bgColor: "bg-purple-50 dark:bg-purple-950/30",
     borderColor: "border-purple-400 dark:border-purple-500",
     textColor: "text-purple-700 dark:text-purple-300",
-    iconBg: "bg-purple-100 dark:bg-purple-900/50"
+    iconBg: "bg-purple-100 dark:bg-purple-900/50",
+    durationMinutes: 60
   },
 ];
 
@@ -74,7 +80,8 @@ const MODULE_BASED_TOPICS: TopicConfig[] = [
     bgColor: "bg-sky-50 dark:bg-sky-950/30",
     borderColor: "border-sky-400 dark:border-sky-500",
     textColor: "text-sky-700 dark:text-sky-300",
-    iconBg: "bg-sky-100 dark:bg-sky-900/50"
+    iconBg: "bg-sky-100 dark:bg-sky-900/50",
+    durationMinutes: 30
   },
   {
     name: "Azuga UI - Maintenance",
@@ -83,7 +90,8 @@ const MODULE_BASED_TOPICS: TopicConfig[] = [
     bgColor: "bg-orange-50 dark:bg-orange-950/30",
     borderColor: "border-orange-400 dark:border-orange-500",
     textColor: "text-orange-700 dark:text-orange-300",
-    iconBg: "bg-orange-100 dark:bg-orange-900/50"
+    iconBg: "bg-orange-100 dark:bg-orange-900/50",
+    durationMinutes: 30
   },
   {
     name: "Azuga UI - Live maps",
@@ -92,7 +100,8 @@ const MODULE_BASED_TOPICS: TopicConfig[] = [
     bgColor: "bg-emerald-50 dark:bg-emerald-950/30",
     borderColor: "border-emerald-400 dark:border-emerald-500",
     textColor: "text-emerald-700 dark:text-emerald-300",
-    iconBg: "bg-emerald-100 dark:bg-emerald-900/50"
+    iconBg: "bg-emerald-100 dark:bg-emerald-900/50",
+    durationMinutes: 30
   },
   {
     name: "Azuga UI - Reports",
@@ -101,7 +110,8 @@ const MODULE_BASED_TOPICS: TopicConfig[] = [
     bgColor: "bg-teal-50 dark:bg-teal-950/30",
     borderColor: "border-teal-400 dark:border-teal-500",
     textColor: "text-teal-700 dark:text-teal-300",
-    iconBg: "bg-teal-100 dark:bg-teal-900/50"
+    iconBg: "bg-teal-100 dark:bg-teal-900/50",
+    durationMinutes: 30
   },
   {
     name: "Azuga UI - Rewards",
@@ -110,7 +120,8 @@ const MODULE_BASED_TOPICS: TopicConfig[] = [
     bgColor: "bg-amber-50 dark:bg-amber-950/30",
     borderColor: "border-amber-400 dark:border-amber-500",
     textColor: "text-amber-700 dark:text-amber-300",
-    iconBg: "bg-amber-100 dark:bg-amber-900/50"
+    iconBg: "bg-amber-100 dark:bg-amber-900/50",
+    durationMinutes: 30
   },
   {
     name: "Azuga UI - Geofences",
@@ -119,7 +130,8 @@ const MODULE_BASED_TOPICS: TopicConfig[] = [
     bgColor: "bg-lime-50 dark:bg-lime-950/30",
     borderColor: "border-lime-400 dark:border-lime-500",
     textColor: "text-lime-700 dark:text-lime-300",
-    iconBg: "bg-lime-100 dark:bg-lime-900/50"
+    iconBg: "bg-lime-100 dark:bg-lime-900/50",
+    durationMinutes: 30
   },
   {
     name: "Azuga UI - Alerts",
@@ -128,7 +140,8 @@ const MODULE_BASED_TOPICS: TopicConfig[] = [
     bgColor: "bg-rose-50 dark:bg-rose-950/30",
     borderColor: "border-rose-400 dark:border-rose-500",
     textColor: "text-rose-700 dark:text-rose-300",
-    iconBg: "bg-rose-100 dark:bg-rose-900/50"
+    iconBg: "bg-rose-100 dark:bg-rose-900/50",
+    durationMinutes: 30
   },
 ];
 
@@ -152,7 +165,7 @@ export default function TrainingTopicSelector({
               <div className="h-1 w-1 rounded-full bg-blue-500"></div>
               Complete Product Training
             </h4>
-            <p className="text-xs text-muted-foreground ml-3">Comprehensive end-to-end product training</p>
+            <p className="text-xs text-muted-foreground ml-3">60-minute comprehensive sessions</p>
           </div>
           <div className="grid gap-3">
             {COMPLETE_PRODUCT_TOPICS.map((topic) => {
@@ -177,6 +190,13 @@ export default function TrainingTopicSelector({
                       <p className={`font-semibold text-sm leading-tight ${isSelected ? topic.textColor : ""}`}>
                         {topic.name}
                       </p>
+                      <Badge 
+                        variant="secondary" 
+                        className="mt-1.5 text-xs"
+                        data-testid={`badge-duration-${topic.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                      >
+                        {topic.durationMinutes} min session
+                      </Badge>
                     </div>
                     {isSelected && (
                       <div className={`p-1.5 rounded-full ${topic.borderColor.replace('border-', 'bg-')}`}>
@@ -196,7 +216,7 @@ export default function TrainingTopicSelector({
               <div className="h-1 w-1 rounded-full bg-purple-500"></div>
               Module-based Training
             </h4>
-            <p className="text-xs text-muted-foreground ml-3">Focused training on specific modules</p>
+            <p className="text-xs text-muted-foreground ml-3">30-minute focused sessions</p>
           </div>
           <div className="grid gap-3">
             {MODULE_BASED_TOPICS.map((topic) => {
@@ -221,6 +241,13 @@ export default function TrainingTopicSelector({
                       <p className={`font-semibold text-sm leading-tight ${isSelected ? topic.textColor : ""}`}>
                         {topic.name}
                       </p>
+                      <Badge 
+                        variant="secondary" 
+                        className="mt-1.5 text-xs"
+                        data-testid={`badge-duration-${topic.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                      >
+                        {topic.durationMinutes} min session
+                      </Badge>
                     </div>
                     {isSelected && (
                       <div className={`p-1.5 rounded-full ${topic.borderColor.replace('border-', 'bg-')}`}>
