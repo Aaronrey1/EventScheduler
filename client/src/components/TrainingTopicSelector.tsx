@@ -68,6 +68,15 @@ const COMPLETE_PRODUCT_TOPICS: TopicConfig[] = [
 
 const MODULE_BASED_TOPICS: TopicConfig[] = [
   {
+    name: "Azuga UI - Account setup",
+    icon: Settings,
+    color: "sky",
+    bgColor: "bg-sky-50 dark:bg-sky-950/30",
+    borderColor: "border-sky-400 dark:border-sky-500",
+    textColor: "text-sky-700 dark:text-sky-300",
+    iconBg: "bg-sky-100 dark:bg-sky-900/50"
+  },
+  {
     name: "Azuga UI - Maintenance",
     icon: Wrench,
     color: "orange",
@@ -120,15 +129,6 @@ const MODULE_BASED_TOPICS: TopicConfig[] = [
     borderColor: "border-rose-400 dark:border-rose-500",
     textColor: "text-rose-700 dark:text-rose-300",
     iconBg: "bg-rose-100 dark:bg-rose-900/50"
-  },
-  {
-    name: "Azuga UI - Account setup",
-    icon: Settings,
-    color: "sky",
-    bgColor: "bg-sky-50 dark:bg-sky-950/30",
-    borderColor: "border-sky-400 dark:border-sky-500",
-    textColor: "text-sky-700 dark:text-sky-300",
-    iconBg: "bg-sky-100 dark:bg-sky-900/50"
   },
 ];
 
