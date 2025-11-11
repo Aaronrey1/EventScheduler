@@ -474,6 +474,190 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dialer Integration API
+  // Middleware to authenticate dialer requests using API key
+  const requireDialerAuth = (req: any, res: any, next: any) => {
+    const apiKey = req.headers['x-api-key'];
+    const expectedApiKey = process.env.DIALER_API_KEY;
+    
+    if (!expectedApiKey) {
+      console.error("DIALER_API_KEY not configured");
+      res.status(500).json({ error: "API key not configured" });
+      return;
+    }
+    
+    if (!apiKey || apiKey !== expectedApiKey) {
+      res.status(401).json({ error: "Unauthorized: Invalid API key" });
+      return;
+    }
+    
+    next();
+  };
+
+  // GET /api/dialer/bookings - Fetch all upcoming confirmed bookings with full details
+  app.get("/api/dialer/bookings", requireDialerAuth, async (_req, res) => {
+    try {
+      const allBookings = await storage.getBookings();
+      
+      // Filter only confirmed bookings
+      const confirmedBookings = allBookings.filter(b => b.status === "confirmed");
+      
+      // Get current date/time for filtering upcoming bookings
+      const now = new Date();
+      
+      const bookingsWithDetails = await Promise.all(
+        confirmedBookings.map(async (booking) => {
+          const slot = await storage.getTimeSlot(booking.slotId);
+          
+          if (!slot) return null;
+          
+          // Parse slot date and time to create a full datetime
+          const [year, month, day] = slot.date.split('-').map(Number);
+          const [hours, minutes] = slot.startTime.split(':').map(Number);
+          const slotDateTime = new Date(year, month - 1, day, hours, minutes);
+          
+          // Only include upcoming bookings
+          if (slotDateTime <= now) return null;
+          
+          return {
+            bookingId: booking.id,
+            customerName: booking.customerName,
+            customerEmail: booking.customerEmail,
+            customerPhone: booking.customerPhone,
+            customerCompany: booking.customerCompany,
+            sessionType: booking.sessionType,
+            trainingTopic: booking.trainingTopic,
+            date: slot.date,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+            slotDateTime: slotDateTime.toISOString(),
+            status: booking.status,
+            createdAt: booking.createdAt,
+          };
+        })
+      );
+      
+      // Filter out nulls and sort by datetime
+      const upcomingBookings = bookingsWithDetails
+        .filter(b => b !== null)
+        .sort((a, b) => new Date(a!.slotDateTime).getTime() - new Date(b!.slotDateTime).getTime());
+      
+      res.json(upcomingBookings);
+    } catch (error) {
+      console.error("Dialer API error:", error);
+      res.status(500).json({ error: "Failed to fetch bookings for dialer" });
+    }
+  });
+
+  // GET /api/dialer/upcoming-reminders - Fetch bookings needing reminders (within next 1-2 hours)
+  app.get("/api/dialer/upcoming-reminders", requireDialerAuth, async (req, res) => {
+    try {
+      const allBookings = await storage.getBookings();
+      
+      // Filter only confirmed bookings
+      const confirmedBookings = allBookings.filter(b => b.status === "confirmed");
+      
+      // Get current time and time window for reminders
+      const now = new Date();
+      const oneHourFromNow = new Date(now.getTime() + 60 * 60 * 1000);
+      const twoHoursFromNow = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+      
+      const bookingsNeedingReminders = await Promise.all(
+        confirmedBookings.map(async (booking) => {
+          const slot = await storage.getTimeSlot(booking.slotId);
+          
+          if (!slot) return null;
+          
+          // Parse slot date and time to create a full datetime
+          const [year, month, day] = slot.date.split('-').map(Number);
+          const [hours, minutes] = slot.startTime.split(':').map(Number);
+          const slotDateTime = new Date(year, month - 1, day, hours, minutes);
+          
+          // Check if booking is within the reminder window (1-2 hours from now)
+          if (slotDateTime <= oneHourFromNow || slotDateTime > twoHoursFromNow) {
+            return null;
+          }
+          
+          return {
+            bookingId: booking.id,
+            customerName: booking.customerName,
+            customerEmail: booking.customerEmail,
+            customerPhone: booking.customerPhone,
+            customerCompany: booking.customerCompany,
+            sessionType: booking.sessionType,
+            trainingTopic: booking.trainingTopic,
+            date: slot.date,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+            slotDateTime: slotDateTime.toISOString(),
+            minutesUntilSession: Math.floor((slotDateTime.getTime() - now.getTime()) / (60 * 1000)),
+            status: booking.status,
+          };
+        })
+      );
+      
+      // Filter out nulls and sort by datetime
+      const reminders = bookingsNeedingReminders
+        .filter(b => b !== null)
+        .sort((a, b) => new Date(a!.slotDateTime).getTime() - new Date(b!.slotDateTime).getTime());
+      
+      res.json(reminders);
+    } catch (error) {
+      console.error("Dialer API error:", error);
+      res.status(500).json({ error: "Failed to fetch reminder bookings" });
+    }
+  });
+
+  // PATCH /api/dialer/confirmation - Update booking based on customer confirmation
+  app.patch("/api/dialer/confirmation", requireDialerAuth, async (req, res) => {
+    try {
+      const { bookingId, confirmed, action } = req.body;
+      
+      if (!bookingId) {
+        res.status(400).json({ error: "bookingId is required" });
+        return;
+      }
+      
+      const booking = await storage.getBooking(bookingId);
+      if (!booking) {
+        res.status(404).json({ error: "Booking not found" });
+        return;
+      }
+      
+      // Handle different actions based on customer IVR response
+      // action can be: "confirmed", "postpone_requested", "no_answer", "cancelled"
+      let newStatus = booking.status;
+      
+      if (action === "confirmed") {
+        // Customer confirmed - keep status as confirmed
+        newStatus = "confirmed";
+      } else if (action === "postpone_requested") {
+        // Customer wants to postpone - you can add custom logic here
+        // For now, we'll keep it confirmed but you could add a flag
+        newStatus = "confirmed"; // Or add a new status type
+      } else if (action === "cancelled" || action === "no_answer") {
+        // Customer cancelled or no answer - optionally cancel
+        // You can customize this behavior
+        newStatus = booking.status; // Keep current status
+      }
+      
+      // Note: The current schema doesn't have a field for confirmation status
+      // You might want to add a confirmationStatus field to the bookings table
+      // For now, this endpoint acknowledges the dialer's webhook
+      
+      res.json({ 
+        success: true,
+        bookingId,
+        action,
+        currentStatus: booking.status,
+        message: "Confirmation received from dialer"
+      });
+    } catch (error) {
+      console.error("Dialer API error:", error);
+      res.status(500).json({ error: "Failed to process confirmation" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
