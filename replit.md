@@ -50,7 +50,9 @@ The application uses a PostgreSQL database, accessed via Neon's serverless drive
 - **Trainer Settings**: Configurable trainer preferences (profile, availability, booking rules, event defaults, display).
 
 **Training Topic Selection (November 2025):**
-The booking flow includes a training topic selection step with two categories:
+Training topic selection is available **ONLY for 1-to-1 sessions**. Group sessions skip this step entirely.
+
+**Training Topics (1-to-1 Only):**
 - **Complete Product Training**: Comprehensive training covering entire Azuga products
   - Azuga UI (Portal for admin and fleet manager)
   - Azuga Dashcam (Portal for admin and fleet manager)
@@ -65,8 +67,16 @@ The booking flow includes a training topic selection step with two categories:
   - Azuga UI - Geofences
   - Azuga UI - Alerts
   - Azuga UI - Account setup
-- Booking flow: Session Type → Training Topic → Date → Time → Customer Info → Confirmation
-- Training topic is stored with each booking and displayed in dashboard and notifications
+
+**Booking Flows:**
+- **1-to-1**: Session Type → Training Topic → Date → Time → Customer Info → Confirmation
+- **Group**: Session Type → Date → Time → Customer Info → Confirmation (no topic selection)
+
+**Data Storage:**
+- Field `trainingTopic` in bookings table is nullable (no default value)
+- 1-to-1 bookings: trainingTopic contains the selected topic
+- Group bookings: trainingTopic is NULL
+- Training topic is displayed in dashboard cards and notifications only when present
 
 **Unified Slot Architecture (November 2025):**
 The system uses a unified slot model where:

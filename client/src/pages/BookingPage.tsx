@@ -38,7 +38,7 @@ export default function BookingPage() {
   });
 
   const createBookingMutation = useMutation({
-    mutationFn: async (data: { slotId: string; customerName: string; customerEmail: string; customerPhone: string; customerCompany?: string; sessionType: string; trainingTopic: string }) => {
+    mutationFn: async (data: { slotId: string; customerName: string; customerEmail: string; customerPhone: string; customerCompany?: string; sessionType: string; trainingTopic?: string }) => {
       return await apiRequest("POST", "/api/bookings", data);
     },
     onSuccess: () => {
@@ -87,7 +87,8 @@ export default function BookingPage() {
     setTrainingTopic(null);
     setSelectedDate(null);
     setSelectedSlot(null);
-    setStep("topic");
+    // Only show topic selection for 1-to-1 sessions
+    setStep(type === "one-to-one" ? "topic" : "date");
   };
 
   const handleTopicSelect = (topic: string) => {
@@ -112,18 +113,26 @@ export default function BookingPage() {
   };
 
   const handleFormSubmit = async (data: { name: string; email: string; phone: string; company: string }) => {
-    if (!selectedSlot || !sessionType || !trainingTopic) return;
+    if (!selectedSlot || !sessionType) return;
+    // For 1-to-1 sessions, training topic is required
+    if (sessionType === "one-to-one" && !trainingTopic) return;
 
     try {
-      await createBookingMutation.mutateAsync({
+      const bookingPayload: any = {
         slotId: selectedSlot.id,
         customerName: data.name,
         customerEmail: data.email,
         customerPhone: data.phone,
         customerCompany: data.company || undefined,
         sessionType,
-        trainingTopic,
-      });
+      };
+      
+      // Only include trainingTopic for 1-to-1 sessions
+      if (trainingTopic) {
+        bookingPayload.trainingTopic = trainingTopic;
+      }
+
+      await createBookingMutation.mutateAsync(bookingPayload);
 
       setBookingData({
         customerName: data.name,
@@ -132,7 +141,7 @@ export default function BookingPage() {
         startTime: selectedSlot.startTime,
         endTime: selectedSlot.endTime,
         sessionType,
-        trainingTopic,
+        trainingTopic: trainingTopic || undefined,
       });
       setStep("confirmed");
     } catch (error: any) {
@@ -236,8 +245,8 @@ export default function BookingPage() {
                 <div className="flex items-center gap-3 mb-4">
                   <Button
                     variant="ghost"
-                    onClick={() => setStep("topic")}
-                    data-testid="button-back-to-topic"
+                    onClick={() => setStep(sessionType === "one-to-one" ? "topic" : "type")}
+                    data-testid={sessionType === "one-to-one" ? "button-back-to-topic" : "button-back-to-type"}
                   >
                     ← Back
                   </Button>

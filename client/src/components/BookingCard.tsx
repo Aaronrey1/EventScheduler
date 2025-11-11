@@ -11,7 +11,7 @@ interface BookingCardProps {
     startTime: string;
     endTime: string;
     sessionType: "one-to-one" | "group";
-    trainingTopic: string;
+    trainingTopic?: string;
     customerName: string;
     customerEmail: string;
     customerPhone: string;
@@ -60,10 +60,12 @@ export default function BookingCard({ booking, onCancel }: BookingCardProps) {
                 <span>{booking.startTime} - {booking.endTime}</span>
               </div>
               
-              <div className="flex items-center gap-2 text-sm">
-                <BookOpen className="h-4 w-4 text-muted-foreground" />
-                <span className="font-medium text-primary">{booking.trainingTopic}</span>
-              </div>
+              {booking.trainingTopic && (
+                <div className="flex items-center gap-2 text-sm">
+                  <BookOpen className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-medium text-primary">{booking.trainingTopic}</span>
+                </div>
+              )}
             </div>
           </div>
 

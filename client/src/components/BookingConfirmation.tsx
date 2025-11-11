@@ -10,7 +10,7 @@ interface BookingConfirmationProps {
     startTime: string;
     endTime: string;
     sessionType: "one-to-one" | "group";
-    trainingTopic: string;
+    trainingTopic?: string;
     customerName: string;
     customerEmail: string;
   };
@@ -58,13 +58,15 @@ export default function BookingConfirmation({ booking, onBookAnother }: BookingC
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <BookOpen className="h-5 w-5 text-muted-foreground" />
-          <div>
-            <p className="text-sm text-muted-foreground">Training Topic</p>
-            <p className="font-medium">{booking.trainingTopic}</p>
+        {booking.trainingTopic && (
+          <div className="flex items-center gap-3">
+            <BookOpen className="h-5 w-5 text-muted-foreground" />
+            <div>
+              <p className="text-sm text-muted-foreground">Training Topic</p>
+              <p className="font-medium">{booking.trainingTopic}</p>
+            </div>
           </div>
-        </div>
+        )}
       </Card>
 
       <Alert className="bg-primary/10 border-primary" data-testid="alert-meeting-link">
