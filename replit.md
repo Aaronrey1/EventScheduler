@@ -25,6 +25,13 @@ The backend is an Express.js application written in TypeScript, providing a REST
 - Role-based access control for 'admin' and 'trainer' roles
 - Unauthenticated users redirected to login page
 
+**Production Session Configuration (November 2025):**
+- Express configured with `trust proxy: 1` to work behind Replit's reverse proxy
+- Session middleware configured with `proxy: true` in production
+- Secure cookies enabled for HTTPS connections (required for production)
+- Cookie settings: httpOnly, secure (production), sameSite: "lax", maxAge: 24 hours
+- This configuration ensures session cookies persist correctly when app is deployed on Replit's infrastructure
+
 **Calendar Integration:**
 - CalendarService integrates with Google Calendar and Outlook Calendar APIs
 - Supports both API key authentication (Google only) and OAuth 2.0 flows

@@ -6,6 +6,9 @@ import { storage } from "./storage";
 
 const app = express();
 
+// Trust proxy for Replit deployment (needed for secure cookies behind reverse proxy)
+app.set('trust proxy', 1);
+
 // Setup authentication middleware before other middleware
 setupAuth(app, storage);
 

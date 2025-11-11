@@ -19,6 +19,7 @@ export function setupAuth(app: Express, storage: Storage) {
     secret: process.env.SESSION_SECRET || "training-booking-secret-key-change-in-production",
     resave: false,
     saveUninitialized: false,
+    proxy: process.env.NODE_ENV === "production", // Trust proxy in production
     cookie: {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production", // HTTPS only in production
