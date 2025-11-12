@@ -94,6 +94,39 @@ export default function BookingPage() {
     )
   );
 
+  // Helper to split 60-min slots into 30-min options for Module-based training
+  const splitSlotIntoHalves = (slot: SlotWithAvailability) => {
+    const [startHour, startMin] = slot.startTime.split(':').map(Number);
+    const [endHour, endMin] = slot.endTime.split(':').map(Number);
+    const duration = getSlotDuration(slot.startTime, slot.endTime);
+    
+    if (duration !== 60) return [slot]; // Only split 60-min slots
+    
+    // Calculate midpoint
+    const totalMinutes = startMin + 30;
+    const midHour = totalMinutes >= 60 ? startHour + 1 : startHour;
+    const midMin = totalMinutes >= 60 ? totalMinutes - 60 : totalMinutes;
+    const midTime = `${String(midHour).padStart(2, '0')}:${String(midMin).padStart(2, '0')}`;
+    
+    // Return two 30-min virtual slots with unique IDs for React keys
+    return [
+      {
+        ...slot,
+        id: `${slot.id}-first`, // Unique ID for first half
+        originalSlotId: slot.id, // Keep original ID for booking
+        endTime: midTime,
+        displayLabel: `${slot.startTime} - ${midTime}`,
+      },
+      {
+        ...slot,
+        id: `${slot.id}-second`, // Unique ID for second half
+        originalSlotId: slot.id, // Keep original ID for booking
+        startTime: midTime,
+        displayLabel: `${midTime} - ${slot.endTime}`,
+      }
+    ];
+  };
+
   const availableSlots = selectedDate
     ? slotsWithAvailability
         .filter(slot => slot.date === format(selectedDate, "yyyy-MM-dd"))
@@ -105,14 +138,24 @@ export default function BookingPage() {
           
           return typeMatch;
         })
+        .flatMap(slot => {
+          // For Module-based training (30 min), split 60-min slots into two 30-min options
+          const isModuleBased = trainingTopic && MODULE_BASED_TOPICS.includes(trainingTopic);
+          if (isModuleBased && sessionType === "one-to-one") {
+            return splitSlotIntoHalves(slot);
+          }
+          return [slot];
+        })
         .sort((a, b) => a.startTime.localeCompare(b.startTime)) // Sort by time ascending
         .map(slot => ({
           id: slot.id,
+          originalSlotId: (slot as any).originalSlotId, // Preserve for virtual split slots
           startTime: slot.startTime,
           endTime: slot.endTime,
           available: slot.available,
           remainingSpots: slot.remainingSpots,
           maxCapacity: slot.maxCapacity,
+          date: slot.date,
         }))
     : [];
 
@@ -139,11 +182,25 @@ export default function BookingPage() {
   };
 
   const handleSlotSelect = (slotId: string) => {
-    const slot = slotsWithAvailability.find(s => s.id === slotId);
-    if (slot) {
-      setSelectedSlot(slot);
-      setStep("info");
-    }
+    // Find the virtual slot from availableSlots (which may have split 30-min slots)
+    const virtualSlot = availableSlots.find(s => s.id === slotId);
+    if (!virtualSlot) return;
+    
+    // Get the original slot ID (for virtual split slots, this is the 60-min slot ID)
+    const originalId = virtualSlot.originalSlotId || virtualSlot.id;
+    
+    // Find the original slot from slotsWithAvailability
+    const originalSlot = slotsWithAvailability.find(s => s.id === originalId);
+    if (!originalSlot) return;
+    
+    // Create a combined slot object with virtual slot times but original slot ID for booking
+    setSelectedSlot({
+      ...originalSlot,
+      id: originalId, // Use original ID for booking
+      startTime: virtualSlot.startTime, // Use virtual slot times for display
+      endTime: virtualSlot.endTime,
+    } as any);
+    setStep("info");
   };
 
   const handleFormSubmit = async (data: { name: string; email: string; phone: string; company: string }) => {
