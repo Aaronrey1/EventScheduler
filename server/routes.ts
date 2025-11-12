@@ -141,12 +141,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertBookingSchema.parse(req.body);
       
+      console.log(`[BOOKING] Received booking request for slot ${validatedData.slotId}`);
+      
       // Check slot availability
       const slot = await storage.getTimeSlot(validatedData.slotId);
       if (!slot) {
-        res.status(404).json({ error: "Time slot not found" });
+        console.log(`[BOOKING] Slot ${validatedData.slotId} not found - may have been split already`);
+        res.status(404).json({ error: "Time slot not found or already booked. Please refresh and select an available slot." });
         return;
       }
+      
+      console.log(`[BOOKING] Found slot: ${slot.startTime}-${slot.endTime} on ${slot.date}`);
 
       const existingBookings = await storage.getBookingsBySlotId(validatedData.slotId);
       
@@ -172,10 +177,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // If Module-based training on 60-min slot, split it
       if (needsSlotSplit && existingBookings.length === 0) {
-        console.log(`Splitting 60-min slot ${slot.id} for Module-based training`);
+        console.log(`[SPLIT] Splitting 60-min slot ${slot.id} (${slot.startTime}-${slot.endTime}) for Module-based training`);
         
+        // Calculate mid-point time
+        const totalMinutes = startMin + 30;
+        const midHour = totalMinutes >= 60 ? startHour + 1 : startHour;
+        const midMin = totalMinutes >= 60 ? totalMinutes - 60 : totalMinutes;
+        const midTime = `${String(midHour).padStart(2, '0')}:${String(midMin).padStart(2, '0')}`;
+        
+        console.log(`[SPLIT] Creating first half: ${slot.startTime}-${midTime}`);
         // Create first 30-min slot (this is where the booking will go)
-        const midTime = `${String(startHour).padStart(2, '0')}:${String(startMin + 30).padStart(2, '0')}`;
         const firstHalfSlot = await storage.createTimeSlot({
           trainerId: slot.trainerId,
           date: slot.date,
@@ -184,8 +195,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           maxCapacity: 1, // Module-based is always 1-to-1
         });
         
+        console.log(`[SPLIT] Creating second half: ${midTime}-${slot.endTime}`);
         // Create second 30-min slot (remains available)
-        await storage.createTimeSlot({
+        const secondHalfSlot = await storage.createTimeSlot({
           trainerId: slot.trainerId,
           date: slot.date,
           startTime: midTime,
@@ -193,13 +205,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           maxCapacity: 1,
         });
         
+        console.log(`[SPLIT] Deleting original 60-min slot ${slot.id}`);
         // Delete original 60-min slot
         await storage.deleteTimeSlot(slot.id);
         
         // Use the first half slot for this booking
         actualSlotId = firstHalfSlot.id;
         
-        console.log(`Created two 30-min slots, using ${firstHalfSlot.id} for booking`);
+        console.log(`[SPLIT] Split complete. First: ${firstHalfSlot.id}, Second: ${secondHalfSlot.id}. Using ${firstHalfSlot.id} for booking`);
       }
 
       // Get the actual slot (either original or newly created first half)
@@ -241,7 +254,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create booking with actual slot ID (might be split slot)
       const bookingData = { ...validatedData, slotId: actualSlotId };
       const booking = await storage.createBooking(bookingData);
-      res.json(booking);
+      
+      // Return booking with slot details (including the actual slot used after potential split)
+      res.json({
+        ...booking,
+        slotId: actualSlotId, // Return the actual slot ID (might be different if split occurred)
+        actualSlot: bookingSlot, // Include slot details for reference
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ error: error.errors });
