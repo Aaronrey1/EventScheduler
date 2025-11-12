@@ -150,9 +150,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const existingBookings = await storage.getBookingsBySlotId(validatedData.slotId);
       
+      // Module-based training topics (30 minutes)
+      const MODULE_BASED_TOPICS = [
+        "Azuga UI - Account setup",
+        "Azuga UI - Maintenance",
+        "Azuga UI - Live maps",
+        "Azuga UI - Reports",
+        "Azuga UI - Rewards",
+        "Azuga UI - Geofences",
+        "Azuga UI - Alerts",
+      ];
+      
+      // Check if this is a Module-based training (30-min) booking on a 60-min slot
+      const isModuleBasedTraining = validatedData.trainingTopic && MODULE_BASED_TOPICS.includes(validatedData.trainingTopic);
+      const [startHour, startMin] = slot.startTime.split(':').map(Number);
+      const [endHour, endMin] = slot.endTime.split(':').map(Number);
+      const slotDuration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
+      const needsSlotSplit = isModuleBasedTraining && slotDuration === 60;
+
+      let actualSlotId = validatedData.slotId;
+
+      // If Module-based training on 60-min slot, split it
+      if (needsSlotSplit && existingBookings.length === 0) {
+        console.log(`Splitting 60-min slot ${slot.id} for Module-based training`);
+        
+        // Create first 30-min slot (this is where the booking will go)
+        const midTime = `${String(startHour).padStart(2, '0')}:${String(startMin + 30).padStart(2, '0')}`;
+        const firstHalfSlot = await storage.createTimeSlot({
+          trainerId: slot.trainerId,
+          date: slot.date,
+          startTime: slot.startTime,
+          endTime: midTime,
+          maxCapacity: 1, // Module-based is always 1-to-1
+        });
+        
+        // Create second 30-min slot (remains available)
+        await storage.createTimeSlot({
+          trainerId: slot.trainerId,
+          date: slot.date,
+          startTime: midTime,
+          endTime: slot.endTime,
+          maxCapacity: 1,
+        });
+        
+        // Delete original 60-min slot
+        await storage.deleteTimeSlot(slot.id);
+        
+        // Use the first half slot for this booking
+        actualSlotId = firstHalfSlot.id;
+        
+        console.log(`Created two 30-min slots, using ${firstHalfSlot.id} for booking`);
+      }
+
+      // Get the actual slot (either original or newly created first half)
+      const bookingSlot = needsSlotSplit && existingBookings.length === 0 
+        ? await storage.getTimeSlot(actualSlotId) 
+        : slot;
+      
+      if (!bookingSlot) {
+        res.status(500).json({ error: "Failed to create split slots" });
+        return;
+      }
+
+      // Re-check bookings on the actual slot
+      const actualSlotBookings = await storage.getBookingsBySlotId(actualSlotId);
+      
       // New logic: sessionType is on the booking, not the slot
       // 1-to-1 booking: reject if ANY booking exists (it takes the entire slot)
-      if (validatedData.sessionType === "one-to-one" && existingBookings.length > 0) {
+      if (validatedData.sessionType === "one-to-one" && actualSlotBookings.length > 0) {
         res.status(400).json({ error: "This slot is already booked" });
         return;
       }
@@ -160,25 +225,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Group booking: reject if slot is at max capacity OR if there's a 1-to-1 booking
       if (validatedData.sessionType === "group") {
         // Check if there's a 1-to-1 booking (which takes the entire slot)
-        const hasOneToOne = existingBookings.some(b => b.sessionType === "one-to-one");
+        const hasOneToOne = actualSlotBookings.some(b => b.sessionType === "one-to-one");
         if (hasOneToOne) {
           res.status(400).json({ error: "This slot is booked for a 1-to-1 session" });
           return;
         }
 
         // Check if at capacity
-        if (existingBookings.length >= slot.maxCapacity) {
+        if (actualSlotBookings.length >= bookingSlot.maxCapacity) {
           res.status(400).json({ error: "This slot is full" });
           return;
         }
       }
 
-      const booking = await storage.createBooking(validatedData);
+      // Create booking with actual slot ID (might be split slot)
+      const bookingData = { ...validatedData, slotId: actualSlotId };
+      const booking = await storage.createBooking(bookingData);
       res.json(booking);
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ error: error.errors });
       } else {
+        console.error("Booking creation error:", error);
         res.status(500).json({ error: "Failed to create booking" });
       }
     }
