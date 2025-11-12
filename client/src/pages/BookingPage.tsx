@@ -74,26 +74,21 @@ export default function BookingPage() {
     },
   });
 
-  // Determine required duration based on training topic (for 1-to-1 sessions)
+  // Determine required duration based on training topic (for display purposes)
   const requiredDuration = sessionType === "one-to-one" ? getRequiredDuration(trainingTopic) : 60;
 
-  // Filter slots based on selected session type and duration
+  // Filter slots based on selected session type (no duration filtering)
+  // Module-based training (30-min) can use 60-min slots - system will allocate time appropriately
   const availableDates = Array.from(
     new Set(
       slotsWithAvailability
         .filter(slot => {
-          // Filter by session type availability
+          // Filter by session type availability only
           const typeMatch = sessionType === "one-to-one" ? slot.availableForOneToOne : 
                            sessionType === "group" ? slot.availableForGroup : 
                            slot.available;
           
-          // Filter by duration (only for 1-to-1 with selected topic)
-          const slotDuration = getSlotDuration(slot.startTime, slot.endTime);
-          const durationMatch = sessionType === "one-to-one" && trainingTopic
-            ? slotDuration === requiredDuration
-            : true; // For group sessions or before topic selection, show all
-          
-          return typeMatch && durationMatch;
+          return typeMatch;
         })
         .map(slot => slot.date)
     )
@@ -103,18 +98,12 @@ export default function BookingPage() {
     ? slotsWithAvailability
         .filter(slot => slot.date === format(selectedDate, "yyyy-MM-dd"))
         .filter(slot => {
-          // Filter by session type availability
+          // Filter by session type availability only
           const typeMatch = sessionType === "one-to-one" ? slot.availableForOneToOne : 
                            sessionType === "group" ? slot.availableForGroup : 
                            slot.available;
           
-          // Filter by duration (only for 1-to-1 with selected topic)
-          const slotDuration = getSlotDuration(slot.startTime, slot.endTime);
-          const durationMatch = sessionType === "one-to-one" && trainingTopic
-            ? slotDuration === requiredDuration
-            : true; // For group sessions or before topic selection, show all
-          
-          return typeMatch && durationMatch;
+          return typeMatch;
         })
         .sort((a, b) => a.startTime.localeCompare(b.startTime)) // Sort by time ascending
         .map(slot => ({
