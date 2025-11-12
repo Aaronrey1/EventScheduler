@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, boolean, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -31,7 +31,10 @@ export const timeSlots = pgTable("time_slots", {
   isRecurring: boolean("is_recurring").notNull().default(false),
   recurringPattern: text("recurring_pattern"), // e.g., "weekly", "biweekly"
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  // Unique constraint to prevent duplicate slots for the same trainer/date/time
+  uniqueSlot: unique().on(table.trainerId, table.date, table.startTime, table.endTime),
+}));
 
 export const bookings = pgTable("bookings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
