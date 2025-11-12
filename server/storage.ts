@@ -26,6 +26,13 @@ export interface IStorage {
   getBooking(id: string): Promise<Booking | undefined>;
   cancelBooking(id: string): Promise<boolean>;
   
+  splitSlotAndBook(
+    originalSlotId: string,
+    firstHalfSlot: InsertTimeSlot,
+    secondHalfSlot: InsertTimeSlot,
+    booking: InsertBooking
+  ): Promise<{ booking: Booking; firstSlot: TimeSlot; secondSlot: TimeSlot } | null>;
+  
   getTrainerSettings(trainerId: string): Promise<TrainerSettings | undefined>;
   updateTrainerSettings(trainerId: string, settings: Partial<InsertTrainerSettings>): Promise<TrainerSettings>;
 }
@@ -226,6 +233,82 @@ export class MemStorage implements IStorage {
     this.settings.set(trainerId, updated);
     return updated;
   }
+
+  async splitSlotAndBook(
+    originalSlotId: string,
+    firstHalfSlot: InsertTimeSlot,
+    secondHalfSlot: InsertTimeSlot,
+    bookingData: InsertBooking
+  ): Promise<{ booking: Booking; firstSlot: TimeSlot; secondSlot: TimeSlot } | null> {
+    // Check if original slot exists
+    const originalSlot = this.timeSlots.get(originalSlotId);
+    if (!originalSlot) {
+      console.log(`[MEM-TRANSACTION] Original slot ${originalSlotId} not found`);
+      return null;
+    }
+
+    // Check for existing bookings
+    const existingBookings = Array.from(this.bookings.values()).filter(
+      b => b.slotId === originalSlotId && b.status === "confirmed"
+    );
+    if (existingBookings.length > 0) {
+      console.log(`[MEM-TRANSACTION] Slot ${originalSlotId} already has bookings`);
+      return null;
+    }
+
+    // Create first slot
+    const firstId = randomUUID();
+    const firstSlot: TimeSlot = {
+      id: firstId,
+      trainerId: firstHalfSlot.trainerId ?? null,
+      date: firstHalfSlot.date,
+      startTime: firstHalfSlot.startTime,
+      endTime: firstHalfSlot.endTime,
+      maxCapacity: firstHalfSlot.maxCapacity ?? 10,
+      isRecurring: firstHalfSlot.isRecurring ?? false,
+      recurringPattern: firstHalfSlot.recurringPattern ?? null,
+      createdAt: new Date(),
+    };
+    this.timeSlots.set(firstId, firstSlot);
+
+    // Create second slot
+    const secondId = randomUUID();
+    const secondSlot: TimeSlot = {
+      id: secondId,
+      trainerId: secondHalfSlot.trainerId ?? null,
+      date: secondHalfSlot.date,
+      startTime: secondHalfSlot.startTime,
+      endTime: secondHalfSlot.endTime,
+      maxCapacity: secondHalfSlot.maxCapacity ?? 10,
+      isRecurring: secondHalfSlot.isRecurring ?? false,
+      recurringPattern: secondHalfSlot.recurringPattern ?? null,
+      createdAt: new Date(),
+    };
+    this.timeSlots.set(secondId, secondSlot);
+
+    // Delete original slot
+    this.timeSlots.delete(originalSlotId);
+
+    // Create booking
+    const bookingId = randomUUID();
+    const booking: Booking = {
+      id: bookingId,
+      slotId: firstId,
+      customerName: bookingData.customerName,
+      customerEmail: bookingData.customerEmail,
+      customerPhone: bookingData.customerPhone ?? null,
+      customerCompany: bookingData.customerCompany ?? null,
+      sessionType: bookingData.sessionType,
+      trainingTopic: bookingData.trainingTopic ?? null,
+      status: "confirmed",
+      createdAt: new Date(),
+    };
+    this.bookings.set(bookingId, booking);
+
+    console.log(`[MEM-TRANSACTION] Split slot ${originalSlotId} into ${firstId} and ${secondId}, created booking ${bookingId}`);
+    
+    return { booking, firstSlot, secondSlot };
+  }
 }
 
 import { eq, and } from "drizzle-orm";
@@ -328,6 +411,62 @@ export class DbStorage implements IStorage {
       .where(eq(bookings.id, id))
       .returning();
     return result.length > 0;
+  }
+
+  async splitSlotAndBook(
+    originalSlotId: string,
+    firstHalfSlot: InsertTimeSlot,
+    secondHalfSlot: InsertTimeSlot,
+    bookingData: InsertBooking
+  ): Promise<{ booking: Booking; firstSlot: TimeSlot; secondSlot: TimeSlot } | null> {
+    try {
+      return await db.transaction(async (tx) => {
+        // Lock the original slot for update
+        const [originalSlot] = await tx
+          .select()
+          .from(timeSlots)
+          .where(eq(timeSlots.id, originalSlotId))
+          .for('update');
+
+        if (!originalSlot) {
+          console.log(`[TRANSACTION] Original slot ${originalSlotId} not found - already split by another request`);
+          return null;
+        }
+
+        // Check for existing bookings
+        const existingBookings = await tx
+          .select()
+          .from(bookings)
+          .where(and(eq(bookings.slotId, originalSlotId), eq(bookings.status, "confirmed")));
+
+        if (existingBookings.length > 0) {
+          console.log(`[TRANSACTION] Slot ${originalSlotId} already has ${existingBookings.length} bookings`);
+          return null;
+        }
+
+        // Create first 30-min slot
+        const [firstSlot] = await tx.insert(timeSlots).values(firstHalfSlot).returning();
+        
+        // Create second 30-min slot
+        const [secondSlot] = await tx.insert(timeSlots).values(secondHalfSlot).returning();
+        
+        // Delete original 60-min slot
+        await tx.delete(timeSlots).where(eq(timeSlots.id, originalSlotId));
+        
+        // Create booking on first slot
+        const [booking] = await tx.insert(bookings).values({
+          ...bookingData,
+          slotId: firstSlot.id,
+        }).returning();
+        
+        console.log(`[TRANSACTION] Successfully split slot ${originalSlotId} into ${firstSlot.id} and ${secondSlot.id}, created booking ${booking.id}`);
+        
+        return { booking, firstSlot, secondSlot };
+      });
+    } catch (error) {
+      console.error('[TRANSACTION] Split and book failed:', error);
+      throw error;
+    }
   }
 
   async getTrainerSettings(trainerId: string): Promise<TrainerSettings | undefined> {

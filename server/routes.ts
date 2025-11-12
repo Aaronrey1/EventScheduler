@@ -175,9 +175,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       let actualSlotId = validatedData.slotId;
 
-      // If Module-based training on 60-min slot, split it
+      // If Module-based training on 60-min slot, use atomic split+book
       if (needsSlotSplit && existingBookings.length === 0) {
-        console.log(`[SPLIT] Splitting 60-min slot ${slot.id} (${slot.startTime}-${slot.endTime}) for Module-based training`);
+        console.log(`[SPLIT] Attempting atomic split+book for slot ${slot.id} (${slot.startTime}-${slot.endTime})`);
         
         // Calculate mid-point time
         const totalMinutes = startMin + 30;
@@ -185,52 +185,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const midMin = totalMinutes >= 60 ? totalMinutes - 60 : totalMinutes;
         const midTime = `${String(midHour).padStart(2, '0')}:${String(midMin).padStart(2, '0')}`;
         
-        console.log(`[SPLIT] Creating first half: ${slot.startTime}-${midTime}`);
-        // Create first 30-min slot (this is where the booking will go)
-        const firstHalfSlot = await storage.createTimeSlot({
-          trainerId: slot.trainerId,
-          date: slot.date,
-          startTime: slot.startTime,
-          endTime: midTime,
-          maxCapacity: 1, // Module-based is always 1-to-1
-        });
+        // Use atomic split+book transaction
+        const result = await storage.splitSlotAndBook(
+          slot.id,
+          {
+            trainerId: slot.trainerId,
+            date: slot.date,
+            startTime: slot.startTime,
+            endTime: midTime,
+            maxCapacity: 1,
+          },
+          {
+            trainerId: slot.trainerId,
+            date: slot.date,
+            startTime: midTime,
+            endTime: slot.endTime,
+            maxCapacity: 1,
+          },
+          validatedData
+        );
         
-        console.log(`[SPLIT] Creating second half: ${midTime}-${slot.endTime}`);
-        // Create second 30-min slot (remains available)
-        const secondHalfSlot = await storage.createTimeSlot({
-          trainerId: slot.trainerId,
-          date: slot.date,
-          startTime: midTime,
-          endTime: slot.endTime,
-          maxCapacity: 1,
-        });
+        if (!result) {
+          // Slot was already split or booked by another request
+          console.log(`[SPLIT] Atomic split+book failed - slot ${slot.id} already split/booked`);
+          res.status(409).json({ error: "This slot is no longer available. Please refresh and select another slot." });
+          return;
+        }
         
-        console.log(`[SPLIT] Deleting original 60-min slot ${slot.id}`);
-        // Delete original 60-min slot
-        await storage.deleteTimeSlot(slot.id);
-        
-        // Use the first half slot for this booking
-        actualSlotId = firstHalfSlot.id;
-        
-        console.log(`[SPLIT] Split complete. First: ${firstHalfSlot.id}, Second: ${secondHalfSlot.id}. Using ${firstHalfSlot.id} for booking`);
-      }
-
-      // Get the actual slot (either original or newly created first half)
-      const bookingSlot = needsSlotSplit && existingBookings.length === 0 
-        ? await storage.getTimeSlot(actualSlotId) 
-        : slot;
-      
-      if (!bookingSlot) {
-        res.status(500).json({ error: "Failed to create split slots" });
+        console.log(`[SPLIT] Atomic split+book succeeded - booking ${result.booking.id} created`);
+        res.json(result.booking);
         return;
       }
 
-      // Re-check bookings on the actual slot
-      const actualSlotBookings = await storage.getBookingsBySlotId(actualSlotId);
-      
-      // New logic: sessionType is on the booking, not the slot
+      // Regular booking flow (no split needed)
       // 1-to-1 booking: reject if ANY booking exists (it takes the entire slot)
-      if (validatedData.sessionType === "one-to-one" && actualSlotBookings.length > 0) {
+      if (validatedData.sessionType === "one-to-one" && existingBookings.length > 0) {
         res.status(400).json({ error: "This slot is already booked" });
         return;
       }
@@ -238,29 +227,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Group booking: reject if slot is at max capacity OR if there's a 1-to-1 booking
       if (validatedData.sessionType === "group") {
         // Check if there's a 1-to-1 booking (which takes the entire slot)
-        const hasOneToOne = actualSlotBookings.some(b => b.sessionType === "one-to-one");
+        const hasOneToOne = existingBookings.some(b => b.sessionType === "one-to-one");
         if (hasOneToOne) {
           res.status(400).json({ error: "This slot is booked for a 1-to-1 session" });
           return;
         }
 
         // Check if at capacity
-        if (actualSlotBookings.length >= bookingSlot.maxCapacity) {
+        if (existingBookings.length >= slot.maxCapacity) {
           res.status(400).json({ error: "This slot is full" });
           return;
         }
       }
 
-      // Create booking with actual slot ID (might be split slot)
-      const bookingData = { ...validatedData, slotId: actualSlotId };
-      const booking = await storage.createBooking(bookingData);
-      
-      // Return booking with slot details (including the actual slot used after potential split)
-      res.json({
-        ...booking,
-        slotId: actualSlotId, // Return the actual slot ID (might be different if split occurred)
-        actualSlot: bookingSlot, // Include slot details for reference
-      });
+      // Create booking (no split needed)
+      const booking = await storage.createBooking(validatedData);
+      res.json(booking);
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ error: error.errors });
