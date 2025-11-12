@@ -83,7 +83,21 @@ Training topic selection is available **ONLY for 1-to-1 sessions**. Group sessio
 - 1-to-1 bookings: trainingTopic contains the selected topic
 - Group bookings: trainingTopic is NULL
 - Training topic is displayed in dashboard cards and notifications only when present
-- Slot duration filtering ensures module-based topics only show 30-min slots, complete product topics only show 60-min slots
+
+**Automatic Slot Splitting (November 2025):**
+Module-based training (30-min) bookings automatically split 60-minute slots:
+- When a Module-based topic is booked on a 60-min slot, the system splits it into two 30-min slots
+- Uses atomic PostgreSQL transaction with SELECT FOR UPDATE row-level locking to prevent race conditions
+- Implementation: `splitSlotAndBook()` method in storage layer performs split+book atomically
+- Process:
+  1. Lock the original 60-min slot (prevents concurrent access)
+  2. Create first 30-min slot (start time to midpoint) - assigned to the booking
+  3. Create second 30-min slot (midpoint to end time) - remains available
+  4. Delete original 60-min slot
+  5. Create booking on first 30-min slot
+- If another request already split/booked the slot, returns 409 "slot no longer available"
+- Unique constraint on (trainer_id, date, start_time, end_time) prevents duplicate slots
+- Both DbStorage (production) and MemStorage (dev/test) implement the atomic operation for parity
 
 **Unified Slot Architecture (November 2025):**
 The system uses a unified slot model where:
